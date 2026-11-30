@@ -86,7 +86,7 @@ def home():
       <div class="hero-copy">
         <p class="eyebrow">Учебник для студентов</p>
         <h1>Data <span>Science</span></h1>
-        <p class="intro">От первого вопроса к данным до анализа таблиц с NumPy и pandas на Python. Разбирайте примеры и проверяйте свои решения в Google Colab.</p>
+        <p class="intro">От первого вопроса к данным до отчёта с таблицами и графиками на Python. Разбирайте примеры и проверяйте свои решения в Google Colab.</p>
         <div class="actions">{anchors}{link(CATALOG, 'Открыть программу', 'btn primary')}</div>
       </div>
       <img class="hero-photo" src="assets/study.jpg" width="1200" height="800"
@@ -98,9 +98,10 @@ def home():
     </nav>
     <p class="attribution">В уроках используются отрывки из
       {link('https://python.swaroopch.com/', 'A Byte of Python')} (Swaroop Chitlur, {link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')}),
-      {link('https://lectures.scientific-python.org/', 'Scientific Python Lectures')}
-      и {link('https://swcarpentry.github.io/python-novice-gapminder/07-reading-tabular.html', 'Plotting and Programming in Python')} (The Carpentries).
-      Для двух последних источников действует {link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.</p>"""
+      {link('https://lectures.scientific-python.org/', 'Scientific Python Lectures')},
+      {link('https://swcarpentry.github.io/python-novice-gapminder/07-reading-tabular.html', 'Plotting and Programming in Python')} (The Carpentries)
+      и {link('https://book.the-turing-way.org/reproducible-research/rdm/rdm-cleaning/', 'The Turing Way')}.
+      Для трёх последних источников действует {link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.</p>"""
     return page("Data Science для студентов", body, active="home")
 
 
@@ -108,6 +109,13 @@ def catalog(course):
     groups = {}
     for number, topic in enumerate(course, start=1):
         groups.setdefault(topic["module"], []).append((number, topic))
+
+    week_plan = ""
+    if week := course[-1].get("week"):
+        week_links = [link(topic["slug"]+".html", f'{number:02} · {topic["title"]}')
+                      for number, topic in enumerate(course, start=1) if topic.get("week")==week]
+        week_plan = (f'<nav id="week-plan" class="week-plan" aria-label="План занятий на неделю">'
+                     f'<strong>{e(week)}</strong>'+''.join(week_links)+'</nav>')
 
     filters = ['<button type="button" data-module="" aria-pressed="true">Все</button>']
     sections = []
@@ -131,6 +139,7 @@ def catalog(course):
         <p class="eyebrow">Курс Data Science</p>
         <h1>Программа занятий</h1>
         <p class="intro">Начните с введения или найдите тему для повторения. В каждом занятии есть разборы, практика и домашнее задание.</p>
+        {week_plan}
       </header>
       <div id="lessons">
         <div id="catalog-tools" class="catalog-tools" hidden>

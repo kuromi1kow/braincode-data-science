@@ -611,5 +611,29 @@
         "https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.merge.html"
       ]
     ]
+  },
+  {
+    "slug": "11-data-cleaning",
+    "title": "Очистка данных в pandas",
+    "module": "Продвинутый pandas",
+    "summary": "Как превратить одиннадцать строк из кассы кафе в проверенный отчёт и сохранить заказы, по которым ещё нужны уточнения.",
+    "keywords": "продвинутый pandas пандас очистка данных кафе дубли дубликаты пропуски типы нормализация категории отчёт CSV журнал ошибок неделя 30 ноября 6 декабря",
+    "presentation_url": "https://docs.google.com/presentation/d/1TKgHjn7aWImOC7zoE1TDzV_MMDSpI3P4/edit",
+    "week": "30 ноября — 6 декабря 2026",
+    "reader": "lectures/11-data-cleaning",
+    "notebook": "11-data-cleaning.ipynb",
+    "homework_notebook": "11-data-cleaning-homework.ipynb"
+  },
+  {
+    "slug": "12-data-visualization",
+    "title": "Визуализация данных",
+    "module": "Визуализация",
+    "summary": "Четыре графика по восьми заказам кафе. Разбираем, что измеряет каждая ось и какой вывод можно сделать по столбцам, линии, гистограмме и точкам.",
+    "keywords": "визуализация данных графики matplotlib матплотлиб seaborn сиборн гистограмма диаграмма рассеяния столбцы линии частоты интервалы неделя 30 ноября 6 декабря",
+    "presentation_url": "https://docs.google.com/presentation/d/1HBMeJfaRPL4wO3P5Nghgs5-vOn-ycIWG/edit",
+    "week": "30 ноября — 6 декабря 2026",
+    "reader": "lectures/12-data-visualization",
+    "notebook": "12-data-visualization.ipynb",
+    "homework_notebook": "12-data-visualization-homework.ipynb"
   }
 ]

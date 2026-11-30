@@ -30,6 +30,11 @@ def chapter_links(items, with_book=False):
 def section(anchor,title,body):
     return f'<section id="{anchor}"><h2>{e(title)}</h2>{body}</section>'
 
+def lesson_pager(i):
+    previous = link(course[i-1]['slug']+'.html','Назад · '+course[i-1]['title']) if i else link('index.html','К программе')
+    following = link(course[i+1]['slug']+'.html','Далее · '+course[i+1]['title']) if i+1<len(course) else link('index.html','Вернуться к программе')
+    return '<nav class="pager" aria-label="Между занятиями">'+previous+following+'</nav>'
+
 def simulator(i):
     if i==2:
         return '''<div class="demo"><div class="smallcap">Проверка тарифа</div><p>Введите целую сумму заказа и посмотрите, какая ветка сработает.</p><div class="controls"><label for="order-price">Сумма, ₸</label> <input id="order-price" type="number" step="1" value="4999"><button type="button" data-price="5000">5 000 ₸</button><button type="button" data-price="10000">10 000 ₸</button></div><output id="fee" for="order-price" aria-live="polite">Сумма от 0 до 4 999 ₸. Доставка стоит 1 000 ₸.</output></div>'''
@@ -119,12 +124,98 @@ def lesson(i,t):
     recommended=[r for group in resources for r in group['items'] if num in r['lessons']]
     extras=('<h3>Ссылки от преподавателя</h3>'+resource_links(recommended)) if recommended else ''
     body+=section('reading','Что почитать',chapter_links(pick,True)+'<h3>Документация</h3>'+'<ul>'+''.join('<li>'+link(url,label)+'</li>' for label,url in t['sources'])+'</ul>'+link('../books.html','Вся книжная полка')+extras)
-    prev=link(course[i-1]['slug']+'.html','Назад · '+course[i-1]['title']) if i else link('index.html','К программе')
-    nxt=link(course[i+1]['slug']+'.html','Далее · '+course[i+1]['title']) if i+1<len(course) else link('index.html','Вернуться к программе')
-    return page(t['title'],body+'<nav class="pager" aria-label="Между занятиями">'+prev+nxt+'</nav></article></div>',active='lesson',depth='../',description=t['summary'])
+    return page(t['title'],body+lesson_pager(i)+'</article></div>',active='lesson',depth='../',description=t['summary'])
+
+
+def lecture_slide(slide, examples):
+    number = slide['number']
+    parts = [f'<h3 id="slide-{number}">{e(slide["title"])}</h3>', p(slide['lead'])]
+    if 'steps' in slide:
+        parts.append('<ul>'+''.join('<li><strong>'+e(name)+'</strong> · '+prose(detail)+'</li>' for name,detail in slide['steps'])+'</ul>')
+    if 'table' in slide:
+        table = slide['table']
+        headers = ''.join('<th scope="col">'+e(value)+'</th>' for value in table['headers'])
+        rows = ''.join('<tr>'+''.join('<td>'+e(value)+'</td>' for value in row)+'</tr>' for row in table['rows'])
+        parts.append('<div class="scroll-table"><table><caption>'+e(table['caption'])+'</caption><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>')
+    if 'cell' in slide:
+        parts.append(code(examples[slide['cell']]))
+        if 'output' in slide:
+            parts.append(reveal('Сверить вывод ячейки '+slide['cell'], '<pre class="out">'+e(slide['output'])+'</pre>'))
+    if 'figure' in slide:
+        fig = slide['figure']
+        parts.append(f'<figure class="lecture-chart"><img loading="lazy" width="1120" height="640" src="../{e(fig["path"])}" alt="{e(fig["alt"])}"><figcaption>{e(fig["caption"])}</figcaption></figure>')
+    if slide.get('check'):
+        parts.append(p(slide['check']))
+    return ''.join(parts)
+
+
+def book_discussion(item):
+    parts = ['<h3>'+e(item['title'])+'</h3>', '<p class="credit">'+link(item['url'],item['book'])+'</p>']
+    parts.extend(p(paragraph) for paragraph in item['paragraphs'])
+    if 'quote' in item:
+        parts.append('<blockquote>'+p(item['translation'])+'</blockquote><p class="credit">Перевод для курса · '+link(item['license'],'CC BY 4.0')+'</p>'+
+                     reveal('Прочитать цитату в оригинале','<p lang="en">'+e(item['quote'])+'</p>'+link(item['url'],item['book'])))
+    if 'example' in item:
+        parts.extend([code(item['example']), reveal('Проверить вывод', '<pre class="out">'+e(item['output'])+'</pre>')])
+    if 'more_url' in item:
+        parts.append('<p>'+link(item['more_url'],item['more_label'])+'</p>')
+    parts.append('<div class="checkpoint">'+p(item['question'])+reveal('Разобрать ответ',p(item['answer']))+'</div>')
+    return ''.join(parts)
+
+
+def prepared_lesson(i, topic):
+    guide = read(topic['reader'])
+    chapters = guide['chapters']
+    handouts = '../handouts/'+topic['slug']+'/'
+    cells = json.loads((BASE/'notebooks'/topic['notebook']).read_text(encoding='utf-8'))['cells']
+    # A1, B1 and similar labels are printed on the slides and in the student notebook.
+    examples = {}
+    for heading, following in zip(cells, cells[1:]):
+        if heading['cell_type']=='markdown' and following['cell_type']=='code':
+            label = re.match(r'^## ([A-Z]\d+)\.', ''.join(heading['source']))
+            if label:
+                examples[label[1]] = ''.join(following['source'])
+
+    nav = [(c['anchor'],c['title']) for c in chapters]
+    nav += [('book-text','Из книг'),('practice','Практика и файлы'),('homework','Домашняя работа')]
+    first = chapters[0]['anchor']
+    title = e(topic['title'])
+    header = ('<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')+
+              f' &nbsp;/&nbsp; Занятие {i+1:02} · {e(topic["week"])}</div><h1>{title}</h1>'+
+              '<p class="intro">'+e(topic['summary'])+'</p>'+
+              '<div class="actions">'+link('#'+first,'Читать разбор','btn primary')+
+              link('#book-text','Из книг','btn')+link(topic['presentation_url'],'Открыть слайды','btn')+link('#homework','К домашней работе','btn')+'</div></header>')
+    parts = [header,'<div class="layout">',section_menu(nav,reader=True),'<article class="reading">']
+    for chapter in chapters:
+        slides = chapter['slides']
+        content = [f'<p class="smallcap">Слайды {slides[0]["number"]}–{slides[-1]["number"]}</p>']
+        content.extend(p(text) for text in chapter['paragraphs'])
+        if chapter['anchor']==first:
+            content.append('<p>'+link('../data/'+guide['dataset'],'Скачать '+guide['dataset'],download=True)+'</p>')
+        content.extend(lecture_slide(s,examples) for s in slides)
+        content.append('<div class="checkpoint"><strong>Проверьте себя</strong>'+p(chapter['question'])+reveal('Сверить ответ',p(chapter['answer']))+'</div>')
+        parts.append(section(chapter['anchor'],chapter['title'],''.join(content)))
+
+    reading = ''.join(book_discussion(item) for item in guide['reading'])
+    parts.append(section('book-text','Из книг · применяем к данным кафе',reading+
+                         '<h3>Документация к примерам</h3><ul>'+''.join('<li>'+link(url,label)+'</li>' for label,url in guide['sources'])+'</ul>'))
+    practice = p('Выполняйте ячейки сверху вниз. Первая ячейка создаёт учебный CSV. Для локального повторения понадобятся Jupyter и '+guide['requirements']+'.')
+    practice += '<div class="actions">'+link(COLAB+topic['notebook'],'Открыть практику в Colab','btn primary')+link('../notebooks/'+topic['notebook'],'Скачать блокнот','btn',download=True)+'</div>'
+    practice += '<ul class="reading-list">'+''.join('<li>'+item+'</li>' for item in [
+        link(handouts+'slides.pptx','Скачать презентацию PowerPoint',download=True),
+        link(handouts+'notes.md','Скачать конспект занятия',download=True),
+        link(folders[str(i+1)],'Студенческие материалы на Google Диске')])+'</ul>'
+    parts.append(section('practice','Практика и файлы занятия',practice))
+    hw = guide['homework']
+    tasks = ''.join('<li><strong>'+e(item['title'])+'</strong>'+p(item['text'])+p(item['rubric'])+'</li>' for item in hw['tasks'])
+    homework = p(hw['intro'])+'<p><strong>Максимум 10 баллов.</strong></p><ol class="exercise">'+tasks+'</ol>'+p(hw['submit'])
+    homework += '<div class="actions">'+link(COLAB+topic['homework_notebook'],'Решать домашнюю работу в Colab','btn primary')+link('../notebooks/'+topic['homework_notebook'],'Скачать тетрадь для сдачи','btn',download=True)+'</div>'
+    homework += '<p>'+link(handouts+'homework.md','Скачать условия и критерии',download=True)+'</p>'
+    parts.extend([section('homework','Домашняя работа',homework),lesson_pager(i),'</article></div>'])
+    return page(topic['title'],''.join(parts),active='lesson',depth='../',description=topic['summary'])
 
 def library():
-    body='<header class="library-head"><div class="eyebrow">'+link('index.html','Data Science')+' &nbsp;/&nbsp; Материалы курса</div><h1>Книжная полка</h1><p class="intro">Книги по Python, NumPy и pandas. Откройте нужную главу и попробуйте ответить на вопрос к ней в своём блокноте.</p></header>'
+    body='<header class="library-head"><div class="eyebrow">'+link('index.html','Data Science')+' &nbsp;/&nbsp; Материалы курса</div><h1>Книжная полка</h1><p class="intro">Книги по Python, NumPy, pandas и визуализации данных. Откройте нужную главу и попробуйте ответить на вопрос к ней в своём блокноте.</p></header>'
     body+='<nav aria-label="Книги" class="chapter-nav">'+''.join(link('#'+b['id'],b['title']) for b in books)+'</nav><div class="bookgrid">'
     for b in books:
         cover=('<a href="'+e(b['url'])+'"><img src="'+e(b['cover'])+'" loading="lazy" referrerpolicy="no-referrer" alt="Обложка книги '+e(b['title'])+'"></a>') if b['cover'] else ''
@@ -177,7 +268,7 @@ def lab_notebook(i,topic):
     (BASE/'notebooks'/(topic['slug']+'-workshop.ipynb')).write_text(json.dumps(doc,ensure_ascii=False,indent=1)+'\n',encoding='utf-8')
 
 def main():
-    assert len(course)==len(walks)==len(primers)==len(cases)
+    assert sum('reader' not in topic for topic in course)==len(walks)==len(primers)==len(cases)
     (BASE/'lessons').mkdir(exist_ok=True)
     pages = {
         'index.html': home(),
@@ -186,8 +277,11 @@ def main():
         'books.html': library(),
     }
     for i, topic in enumerate(course):
-        lab_notebook(i, topic)
-        pages[lesson_url(i)] = lesson(i, topic)
+        if 'reader' in topic:
+            pages[lesson_url(i)] = prepared_lesson(i, topic)
+        else:
+            lab_notebook(i, topic)
+            pages[lesson_url(i)] = lesson(i, topic)
 
     # A shared version keeps navigation from mixing different cached editions of the header.
     version = sha256('\0'.join(pages.values()).encode('utf-8')).hexdigest()[:12]
