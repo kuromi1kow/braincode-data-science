@@ -274,14 +274,49 @@ def prepared_lesson(i, topic):
     parts.extend([section('homework','Домашняя работа',homework),lesson_pager(i),'</article></div>'])
     return page(topic['title'],''.join(parts),active='lesson',depth='../',description=topic['summary'])
 
+def book_card(book, heading):
+    url, title = book['url'], book['title']
+    cover = ''
+    if book['cover']:
+        cover = (f'<a href="{e(url)}"><img src="{e(book["cover"])}" loading="lazy" '
+                 f'referrerpolicy="no-referrer" alt="Обложка книги {e(title)}"></a>')
+    actions = link(url, 'Открыть книгу', 'book-link')
+    if pdf := book.get('pdf'):
+        actions = ('<div class="book-actions">'+link(pdf, 'Открыть PDF', 'book-link')+
+                   link(url, 'Страница книги', 'book-link')+'</div>')
+    license_note = ''
+    if license_info := book.get('license'):
+        license_note = '<p class="credit">Лицензия PDF · '+link(license_info['url'], license_info['label'])+'</p>'
+    return (f'<article class="book" id="{e(book["id"])}">{cover}'
+            f'<div class="smallcap">{e(book["language"])}</div>'
+            f'<{heading}>{link(url, title)}</{heading}><div class="author">{e(book["author"])}</div>'
+            +p(book['guide'])+actions+license_note
+            +reveal('Главы и вопросы для чтения', chapter_links([(book, ch) for ch in book['chapters']]))
+            +'</article>')
+
+
 def library():
-    body='<header class="library-head"><div class="eyebrow">'+link('index.html','Data Science')+' &nbsp;/&nbsp; Материалы курса</div><h1>Книжная полка</h1><p class="intro">Книги по Python, NumPy, pandas и визуализации данных. Откройте нужную главу и попробуйте ответить на вопрос к ней в своём блокноте.</p></header>'
-    body+='<nav aria-label="Книги" class="chapter-nav">'+''.join(link('#'+b['id'],b['title']) for b in books)+'</nav><div class="bookgrid">'
-    for b in books:
-        cover=('<a href="'+e(b['url'])+'"><img src="'+e(b['cover'])+'" loading="lazy" referrerpolicy="no-referrer" alt="Обложка книги '+e(b['title'])+'"></a>') if b['cover'] else ''
-        body+='<article class="book" id="'+e(b['id'])+'">'+cover+'<div class="smallcap">'+e(b['language'])+'</div><h2>'+link(b['url'],b['title'])+'</h2><div class="author">'+e(b['author'])+'</div>'+p(b['guide'])
-        body+=reveal('Главы и вопросы для чтения',chapter_links([(b,ch) for ch in b['chapters']]))+link(b['url'],'Открыть книгу','book-link')+'</article>'
-    return page('Книжная полка',body+'</div><section class="home-book"><h2>Математическая полка</h2>'+p('Для самостоятельного чтения преподаватель собрал книги по матрицам, векторам и математическому анализу на русском и английском.')+link('materials.html#math','Открыть книги по математике','small-link')+'</section>', active='books')
+    core = [book for book in books if book.get('shelf') != 'ai']
+    ai = [book for book in books if book.get('shelf') == 'ai']
+    ai_title = 'ИИ, NLP и глубокое обучение'
+    shortcuts = link('#ai-reading', ai_title, 'shelf-shortcut')
+    shortcuts += ''.join(link('#'+book['id'], book['title']) for book in core)
+    body = ('<header class="library-head"><div class="eyebrow">'+link('index.html','Data Science')+
+            ' &nbsp;/&nbsp; Материалы курса</div><h1>Книжная полка</h1>'
+            '<p class="intro">Книги по Python, анализу данных и искусственному интеллекту. '
+            'В карточках есть главы для первого чтения и вопросы для самопроверки.</p></header>'
+            '<nav aria-label="Книжная полка" class="chapter-nav">'+shortcuts+'</nav>'
+            '<div class="bookgrid">'+''.join(book_card(book, 'h2') for book in core)+'</div>'
+            '<section id="ai-reading" class="ai-shelf" aria-labelledby="ai-title">'
+            f'<h2 id="ai-title">{ai_title}</h2>'
+            '<p class="intro">Для самостоятельного чтения после основ Python и анализа данных.</p>'
+            '<div class="bookgrid ai-bookgrid">'+''.join(book_card(book, 'h3') for book in ai)+'</div></section>'
+            '<section class="home-book"><h2>Математическая полка</h2>'+
+            p('Для самостоятельного чтения преподаватель собрал книги по матрицам, векторам и математическому анализу на русском и английском.')+
+            link('materials.html#math','Открыть книги по математике','small-link')+'</section>')
+    return page('Книжная полка', body, active='books')
+
+
 GROUP_NOTEBOOK = 'https://drive.google.com/file/d/1xGwjMlmdmzJSehuUw6RHOLraQpyXxytF/view?usp=sharing'
 
 def resource_links(items):

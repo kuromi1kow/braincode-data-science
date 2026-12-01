@@ -429,5 +429,202 @@
         "task": "Смените шаг интервала с 500 на 1 000 ₸. Какие различия стали менее заметны и какой итог сохранился?"
       }
     ]
+  },
+  {
+    "id": "poole-mackworth",
+    "shelf": "ai",
+    "title": "Artificial Intelligence: Foundations of Computational Agents",
+    "author": "David L. Poole, Alan K. Mackworth",
+    "language": "Английский · 3-е издание",
+    "url": "https://www.artint.info/3e/html/ArtInt3e.html",
+    "cover": null,
+    "guide": "Начните с главы 1, чтобы разобрать, что агент наблюдает и какие действия может выполнить. В главе 3 попробуйте представить маршрут как граф. Глава 7 связывает входные данные, целевой признак и прогноз. Полный текст доступен в HTML.",
+    "chapters": [
+      {
+        "label": "Глава 1 · Агенты и среда",
+        "url": "https://www.artint.info/3e/html/ArtInt3e.Ch1.html",
+        "lessons": [],
+        "task": "Робот доставляет заказ между этажами. Какие данные он получает о лифте и дверях, какие действия может выполнить и как определить, что доставка завершена?"
+      },
+      {
+        "label": "Глава 3 · Поиск решений",
+        "url": "https://www.artint.info/3e/html/ArtInt3e.Ch3.html",
+        "lessons": [],
+        "task": "Нарисуйте две дороги от кафе до клиента. На одной меньше перекрёстков, на другой меньше минут в пути. Как изменится результат поиска, если заменить число переходов суммарным временем?"
+      },
+      {
+        "label": "Глава 7 · Обучение с учителем",
+        "url": "https://www.artint.info/3e/html/ArtInt3e.Ch7.html",
+        "lessons": [],
+        "task": "Вы хотите предсказывать завтрашнюю выручку кафе. Что будет целевым значением? Какие столбцы уже известны вечером, когда нужно сделать прогноз?"
+      }
+    ]
+  },
+  {
+    "id": "jurafsky-martin",
+    "shelf": "ai",
+    "title": "Speech and Language Processing",
+    "author": "Daniel Jurafsky, James H. Martin",
+    "language": "Английский · черновик 3-го издания",
+    "url": "https://web.stanford.edu/~jurafsky/slp3/",
+    "cover": null,
+    "guide": "Для первого знакомства с NLP начните с токенизации и классификации текста. В главе о трансформерах проследите, как модель учитывает контекст при предсказании следующего токена. На странице авторов есть PDF и слайды к отдельным главам.",
+    "chapters": [
+      {
+        "label": "Глава 2 · Слова и токены",
+        "url": "https://web.stanford.edu/~jurafsky/slp3/2.pdf",
+        "lessons": [],
+        "task": "Разбейте фразу «Кофе за 500 ₸!» сначала по пробелам, затем с отдельными знаками пунктуации. Какие токены получились при каждом подходе?"
+      },
+      {
+        "label": "Глава 4 · Классификация текста",
+        "url": "https://web.stanford.edu/~jurafsky/slp3/4.pdf",
+        "lessons": [],
+        "task": "Придумайте по три сообщения клиентов для классов «жалоба» и «вопрос». Какой признак поможет их отличить и в каком сообщении этот признак может дать ошибку?"
+      },
+      {
+        "label": "Глава 7 · Трансформеры и предобучение",
+        "url": "https://web.stanford.edu/~jurafsky/slp3/7.pdf",
+        "lessons": [],
+        "task": "Сравните фразы «Клиент заказал чашку» и «Клиент разбил чашку». Какие слова контекста помогают предсказать разное продолжение?"
+      },
+      {
+        "label": "Глава 11 · Поиск документов и RAG",
+        "url": "https://web.stanford.edu/~jurafsky/slp3/11.pdf",
+        "lessons": [],
+        "task": "Ассистенту задали вопрос о часах работы. В базе есть прошлогодний и новый графики. Как проверить, что поиск нашёл действующий график, а ответ ссылается именно на него?"
+      }
+    ]
+  },
+  {
+    "id": "bishop-deep-learning",
+    "shelf": "ai",
+    "title": "Deep Learning: Foundations and Concepts",
+    "author": "Christopher M. Bishop, Hugh Bishop",
+    "language": "Английский",
+    "url": "https://www.bishopbook.com/",
+    "cover": null,
+    "guide": "Разберите, как слои сети преобразуют входные данные, затем проследите один шаг обучения через градиентный спуск и обратное распространение. Бесплатная онлайн-версия открывается на сайте авторов. Ссылки на главы ведут к страницам Springer с номерами страниц.",
+    "chapters": [
+      {
+        "label": "Глава 6 · Глубокие нейросети · с. 171",
+        "url": "https://link.springer.com/chapter/10.1007/978-3-031-45468-4_6",
+        "lessons": [],
+        "task": "Нарисуйте сеть с двумя входными признаками, тремя нейронами в скрытом слое и одним выходом. Сколько весов между слоями, если считать смещения отдельно?"
+      },
+      {
+        "label": "Глава 7 · Градиентный спуск · с. 209",
+        "url": "https://link.springer.com/chapter/10.1007/978-3-031-45468-4_7",
+        "lessons": [],
+        "task": "Для функции потерь (w - 3)² начните с w = 0. Сделайте один шаг со скоростью обучения 0,1, затем сравните с первым шагом при скорости 1,1. В каком случае ошибка уменьшилась?"
+      },
+      {
+        "label": "Глава 8 · Обратное распространение · с. 233",
+        "url": "https://link.springer.com/chapter/10.1007/978-3-031-45468-4_8",
+        "lessons": [],
+        "task": "Пусть промежуточное значение h = 2w, а потеря L = (h - 1)². Найдите градиент по w при w = 1 через производные по h и по w."
+      }
+    ]
+  },
+  {
+    "id": "bishop-prml",
+    "shelf": "ai",
+    "title": "Pattern Recognition and Machine Learning",
+    "author": "Christopher M. Bishop",
+    "language": "Английский · 2006",
+    "url": "https://www.microsoft.com/en-us/research/publication/pattern-recognition-machine-learning/",
+    "pdf": "https://www.microsoft.com/en-us/research/wp-content/uploads/2006/01/Bishop-Pattern-Recognition-and-Machine-Learning-2006.pdf",
+    "cover": null,
+    "guide": "Учебник по вероятностному машинному обучению. Начните с распределений и линейной регрессии, затем посмотрите, как граф описывает зависимости между случайными величинами. Полный PDF доступен на Microsoft Research.",
+    "chapters": [
+      {
+        "label": "Глава 2 · Распределения вероятностей",
+        "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2006/01/Bishop-Pattern-Recognition-and-Machine-Learning-2006.pdf#page=87",
+        "lessons": [],
+        "task": "В 12 из 20 заказов выбрали кофе. Как оценить вероятность выбора кофе для следующего заказа? Какие допущения нужны для такой оценки?"
+      },
+      {
+        "label": "Глава 3 · Линейная регрессия",
+        "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2006/01/Bishop-Pattern-Recognition-and-Machine-Learning-2006.pdf#page=157",
+        "lessons": [],
+        "task": "Модель прогнозирует выручку 900, 1200 и 2000 ₸, а фактические значения равны 1000, 1100 и 1700 ₸. Какой прогноз вносит наибольший вклад в сумму квадратов ошибок?"
+      },
+      {
+        "label": "Глава 8 · Графические модели",
+        "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2006/01/Bishop-Pattern-Recognition-and-Machine-Learning-2006.pdf#page=379",
+        "lessons": [],
+        "task": "Погода влияет на посещаемость и выбор напитка. Нарисуйте эти зависимости как граф. Почему связь между посещаемостью и выбором напитка может меняться, если сравнивать дни с одинаковой погодой?"
+      }
+    ]
+  },
+  {
+    "id": "sutton-barto",
+    "shelf": "ai",
+    "title": "Reinforcement Learning: An Introduction",
+    "author": "Richard S. Sutton, Andrew G. Barto",
+    "language": "Английский · 2-е издание",
+    "url": "https://mitpress.mit.edu/9780262039246/reinforcement-learning/",
+    "pdf": "http://incompleteideas.net/book/RLbook2020.pdf",
+    "license": {
+      "label": "CC BY-NC-ND 2.0",
+      "url": "https://creativecommons.org/licenses/by-nc-nd/2.0/"
+    },
+    "cover": null,
+    "guide": "Книга об обучении на последовательности действий и наград. Начните с задачи о выборе между несколькими вариантами, затем добавьте состояния и разберите, как каждое действие влияет на будущую награду. Кнопка PDF ведёт к файлу авторов.",
+    "chapters": [
+      {
+        "label": "Глава 2 · Многорукие бандиты",
+        "url": "http://incompleteideas.net/book/RLbook2020.pdf#page=47",
+        "lessons": [],
+        "task": "Кафе показывает два варианта меню. У первого уже есть хорошие результаты, второй видели только два клиента. Когда имеет смысл показать второй вариант ещё раз?"
+      },
+      {
+        "label": "Глава 3 · Марковские процессы принятия решений",
+        "url": "http://incompleteideas.net/book/RLbook2020.pdf#page=69",
+        "lessons": [],
+        "task": "Для выдачи заказов опишите состояние через число заказов в очереди. Как изменится описание, если время приготовления зависит от состава каждого заказа?"
+      },
+      {
+        "label": "Глава 6 · Обучение на временных разностях",
+        "url": "http://incompleteideas.net/book/RLbook2020.pdf#page=141",
+        "lessons": [],
+        "task": "Оценка текущего состояния равна 5, награда за шаг равна 2, а оценка следующего состояния равна 7. При коэффициенте дисконтирования 0,9 и шаге 0,1 найдите новое значение оценки."
+      }
+    ]
+  },
+  {
+    "id": "prince-udl",
+    "shelf": "ai",
+    "title": "Understanding Deep Learning",
+    "author": "Simon J. D. Prince",
+    "language": "Английский · PDF от 8 февраля 2026",
+    "url": "https://udlbook.github.io/udlbook/",
+    "pdf": "https://github.com/udlbook/udlbook/releases/download/v5.0.3/UnderstandingDeepLearning_02_09_26_C.pdf",
+    "license": {
+      "label": "CC BY-NC-ND 4.0",
+      "url": "https://creativecommons.org/licenses/by-nc-nd/4.0/"
+    },
+    "cover": null,
+    "guide": "Проследите путь от данных до функции потерь, затем посмотрите, как складываются преобразования нескольких слоёв. К каждой выбранной главе есть ссылка на авторские блокноты.",
+    "chapters": [
+      {
+        "label": "Глава 2 · Обучение с учителем",
+        "url": "https://github.com/udlbook/udlbook/tree/main/Notebooks/Chap02",
+        "lessons": [],
+        "task": "Нарисуйте три точки и проведите две прямые. Для каждой вручную посчитайте сумму квадратов ошибок и сравните результаты."
+      },
+      {
+        "label": "Глава 4 · Глубокие нейросети",
+        "url": "https://github.com/udlbook/udlbook/tree/main/Notebooks/Chap04",
+        "lessons": [],
+        "task": "Пропустите число 2 через два последовательных преобразования: сначала max(0, x - 3), затем 2x + 1. Каким будет выход и что изменится при входе 4?"
+      },
+      {
+        "label": "Глава 8 · Оценка качества",
+        "url": "https://github.com/udlbook/udlbook/tree/main/Notebooks/Chap08",
+        "lessons": [],
+        "task": "Обучите модель на данных кафе за первые три недели и проверьте на четвёртой. В какой выборке лучше подбирать параметры модели, если результаты четвёртой нужны для итоговой оценки?"
+      }
+    ]
   }
 ]
