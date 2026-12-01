@@ -230,10 +230,66 @@ if (normalType) {
   largeType.addEventListener("click",()=>setType(true));
 }
 const chapterNav = [...document.querySelectorAll(".rail a")].map(link=>[link,document.getElementById(link.hash.slice(1))]).filter(pair=>pair[1]);
+
+function addSectionLinks(points) {
+  const feedback = document.createElement("div");
+  feedback.className = "share-feedback";
+  feedback.setAttribute("role", "status");
+  document.body.append(feedback);
+
+  const fallback = document.createElement("dialog");
+  fallback.className = "share-dialog";
+  fallback.setAttribute("aria-labelledby", "share-dialog-title");
+  fallback.innerHTML = `<form method="dialog">
+    <label for="section-url" id="share-dialog-title">Ссылка на раздел</label>
+    <input id="section-url" type="url" readonly>
+    <button type="submit">Готово</button>
+  </form>`;
+  document.body.append(fallback);
+  const urlField = fallback.querySelector("input");
+  let clearFeedback;
+
+  for (const point of points) {
+    const heading = point.matches("h3") ? point : point.querySelector("h2, h3");
+    if (!heading) continue;
+    const row = document.createElement("div");
+    row.className = "share-heading";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "share-section";
+    button.title = "Скопировать ссылку";
+    button.setAttribute("aria-label", "Скопировать ссылку на раздел «" + heading.textContent + "»");
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    button.append(icon);
+    heading.before(row);
+    row.append(heading, button);
+
+    button.addEventListener("click", async () => {
+      const url = new URL(location.href);
+      url.search = "";
+      url.hash = point.id;
+      try {
+        await navigator.clipboard.writeText(url.href);
+      } catch {
+        urlField.value = url.href;
+        fallback.showModal();
+        urlField.focus();
+        urlField.select();
+        return;
+      }
+      clearTimeout(clearFeedback);
+      feedback.textContent = "Ссылка на раздел скопирована";
+      clearFeedback = setTimeout(() => { feedback.textContent = ""; }, 2500);
+    });
+  }
+}
+
 if (chapterNav.length) {
   const article = document.querySelector(".reading");
   const points = document.body.dataset.page === "lesson"
     ? [...article.querySelectorAll("section[id], .unit[id], h3[id]")] : [];
+  if (points.length) addSectionLinks(points);
   const slug = location.pathname.split("/").pop().replace(/\.html$/, "");
   const title = document.querySelector("h1").textContent;
   const currentSection = sectionMenu.querySelector(".current-section");

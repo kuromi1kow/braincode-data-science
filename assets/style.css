@@ -184,6 +184,35 @@ button:disabled { opacity: .55; cursor: default; }
 .reading section { padding-bottom: 2rem; margin-bottom: 2rem; border-bottom: 1px solid var(--line); }
 .reading h2 { margin: 0 0 1.05rem; font-size: clamp(1.55rem, 3vw, 2.08rem); }
 .reading h3 { margin: 1.6rem 0 .65rem; }
+.share-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .35rem; margin-bottom: 1.05rem; }
+.share-heading:has(> h3) { margin-block: 1.6rem .65rem; }
+.reading .share-heading > :is(h2, h3) { margin: 0; min-width: 0; }
+.share-section {
+  flex: 0 0 44px; width: 44px; height: 44px; margin-block: -.3rem;
+  padding: 0; background: transparent; border-color: transparent; color: var(--muted);
+}
+.share-section:hover, .share-section:focus-visible { color: var(--action); background: var(--tint); }
+.share-section span { width: 21px; height: 12px; position: relative; transform: rotate(-45deg); }
+.share-section span::before, .share-section span::after {
+  content: ""; position: absolute; top: 1px; width: 12px; height: 8px;
+  border: 1.5px solid currentColor; border-radius: .3rem; box-sizing: border-box;
+}
+.share-section span::before { inset-inline-start: 0; }
+.share-section span::after { inset-inline-end: 0; }
+.share-feedback:not(:empty) {
+  position: fixed; z-index: 5; inset: auto 1rem max(1rem, env(safe-area-inset-bottom));
+  width: fit-content; margin-inline: auto; padding: .6rem .9rem; border: 1px solid var(--field-border);
+  border-radius: .55rem; background: var(--surface); color: var(--ink); font-weight: 600;
+}
+.share-dialog {
+  width: min(31rem, calc(100% - 2rem)); padding: 1.25rem;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--field-border); border-radius: .65rem;
+}
+.share-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.share-dialog form { display: grid; gap: .7rem; }
+.share-dialog label { font-weight: 600; }
+.share-dialog input { min-width: 0; padding: .55rem; color: var(--ink); background: var(--paper); border: 1px solid var(--field-border); border-radius: .35rem; }
+.share-dialog button { justify-self: end; }
 .reading ul, .reading ol { padding-left: 1.4rem; }
 .reading li { margin-bottom: .45rem; }
 .reading dl { margin-top: 1.4rem; }
@@ -329,6 +358,7 @@ pre, code { font-family: var(--mono); }
   .data-lab :is(th,td) { padding: .5rem .3rem; }
 }
 @media print {
+  .share-section, .share-dialog, .share-feedback { display: none !important; }
   .theme-toggle, .mast nav, .foot nav, .rail, .hero-photo, .catalog-tools, .results-line, .actions, .codebar button, .pager, .skip, .controls, .lab-toolbar label, .resume-link { display: none !important; }
   body { background: white; color: black; font-size: 11pt; }
   .wrap, .reading { width: 100%; max-width: none; }
