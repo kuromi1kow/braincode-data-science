@@ -1,5 +1,10 @@
 {
   "dataset": "cafe_clean.csv",
+  "explorer": {
+    "after": "bars",
+    "anchor": "revenue-by-day",
+    "title": "Как меняется выручка, если выбрать один день?"
+  },
   "requirements": "pandas, NumPy и Matplotlib",
   "chapters": [
     {

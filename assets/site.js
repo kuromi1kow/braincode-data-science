@@ -13,21 +13,74 @@ const tools = document.querySelector("#catalog-tools");
 if (tools) {
   const field = tools.querySelector("input");
   const filters = [...tools.querySelectorAll("[data-module]")];
-  const modules = [...document.querySelectorAll(".module")];
   const reset = document.querySelector("#reset-search");
   const status = document.querySelector("#found");
-  const normalize = text => text.toLocaleLowerCase("ru").replaceAll("ё", "е").trim();
+  const normalize = text => text.toLocaleLowerCase("ru").replaceAll("ё", "е").replace(/[()№#]/g, " ").replace(/\s+/g, " ").trim();
+  function queryTerms(query) {
+    const words = query.match(/(?:слайд|лекция|занятие) \d+|\S+/g) || [];
+    return words.map(word => {
+      if (/^(?:[a-z]|слайд |лекция |занятие )?\d+$/.test(word)) {
+        const exact = new RegExp("(^|[^\\p{L}\\p{N}_])" + word + "(?![\\p{L}\\p{N}_])", "u");
+        return text => exact.test(text);
+      }
+      return text => text.includes(word);
+    });
+  }
+  const modules = [...document.querySelectorAll(".module")].map(module => {
+    const heading = module.querySelector("h2").textContent;
+    const lessons = [...module.querySelectorAll("[data-lesson]")].map(item => {
+      const main = item.querySelector(".lesson-link");
+      const num = Number(main.querySelector(".number").textContent);
+      const metadata = normalize([heading, main.textContent, item.dataset.lesson, "лекция " + num, "занятие " + num].join(" "));
+      const results = item.querySelector(".search-hits");
+      const more = results.querySelector(".more-hits");
+      const sections = [...results.querySelectorAll("li")].map(row => ({
+        row, title: normalize(row.textContent), terms: normalize(row.textContent + " " + row.dataset.terms)
+      }));
+      let matched = [];
+      const limit = 3;
+      function show(expanded) {
+        matched.forEach((hit, index) => { hit.row.hidden = !expanded && index >= limit; });
+        more.hidden = matched.length <= limit;
+        more.setAttribute("aria-expanded", String(expanded));
+        if (!more.hidden) more.textContent = expanded ? "Свернуть список" : "Показать ещё (" + (matched.length - limit) + ")";
+      }
+      more.addEventListener("click", () => {
+        const expand = more.getAttribute("aria-expanded") !== "true";
+        show(expand);
+        if (expand) matched[limit].row.querySelector("a").focus();
+      });
+      function filter(terms) {
+        matched = [];
+        if (terms.length) {
+          for (const hit of sections) {
+            const relevant = terms.some(matches => matches(hit.terms))
+              && terms.every(matches => matches(metadata) || matches(hit.terms));
+            hit.row.hidden = !relevant;
+            if (relevant) matched.push(hit);
+          }
+          const score = hit => terms.filter(matches => matches(hit.title)).length;
+          matched.sort((a, b) => score(b) - score(a));
+          for (const hit of matched) hit.row.parentElement.append(hit.row);
+        }
+        results.hidden = !matched.length;
+        if (matched.length) show(false);
+        return matched.length > 0 || terms.every(matches => matches(metadata));
+      }
+      return {item, filter};
+    });
+    return {module, lessons};
+  });
   let selected = "";
 
   function applyFilters() {
     const query = normalize(field.value);
-    const terms = query.split(/\s+/).filter(Boolean);
+    const terms = queryTerms(query);
     let total = 0;
-    for (const module of modules) {
+    for (const {module, lessons} of modules) {
       let matches = 0;
-      for (const item of module.querySelectorAll("[data-lesson]")) {
-        const text = normalize([module.querySelector("h2").textContent, item.textContent, item.dataset.lesson].join(" "));
-        const visible = (!selected || selected === module.id) && terms.every(term => text.includes(term));
+      for (const {item, filter} of lessons) {
+        const visible = (!selected || selected === module.id) && filter(terms);
         item.hidden = !visible;
         if (visible) matches++;
       }
@@ -35,7 +88,7 @@ if (tools) {
       total += matches;
     }
     for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.module === selected));
-    reset.hidden = !query && !selected;
+    reset.hidden = !field.value && !selected;
     status.textContent = total ? "Занятий: " + total : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
   }
   field.addEventListener("input", applyFilters);
@@ -53,12 +106,45 @@ if (tools) {
   applyFilters();
 }
 
+const placeKey = "braincode-reading-place-v1";
+const resume = document.querySelector("[data-resume]");
+if (resume) {
+  const catalog = new URL(resume.href);
+  const knownLessons = resume.dataset.resume.split(" ");
+  function refreshResume() {
+    resume.hidden = true;
+    try {
+      const place = JSON.parse(localStorage.getItem(placeKey));
+      if (!place || !knownLessons.includes(place.slug) || !/^[a-z][a-z0-9-]*$/.test(place.anchor)
+          || typeof place.title !== "string" || typeof place.section !== "string") return;
+      const target = new URL(place.slug + ".html", catalog);
+      target.search = catalog.search;
+      target.hash = place.anchor;
+      resume.href = target.href;
+      resume.querySelector("span").textContent = place.title + " · " + place.section;
+      resume.hidden = false;
+    } catch { /* Reading remains available when storage is disabled. */ }
+  }
+  refreshResume();
+  window.addEventListener("pageshow", refreshResume);
+  window.addEventListener("storage", event => {
+    if (event.key === placeKey || event.key === null) refreshResume();
+  });
+}
+
 const sectionMenu = document.querySelector(".section-menu");
 if (sectionMenu) {
   const smallScreen = window.matchMedia("(max-width: 800px)");
   const setLayout = () => { sectionMenu.open = !smallScreen.matches; };
   setLayout();
+  sectionMenu.closest(".rail").classList.add("interactive-rail");
   smallScreen.addEventListener("change", setLayout);
+  sectionMenu.addEventListener("keydown", event => {
+    if (event.key === "Escape" && smallScreen.matches && sectionMenu.open) {
+      sectionMenu.open = false;
+      sectionMenu.querySelector("summary").focus();
+    }
+  });
   sectionMenu.querySelector("nav").addEventListener("click", event => {
     const anchor = event.target.closest("a");
     if (!anchor || !smallScreen.matches) return;
@@ -145,18 +231,80 @@ if (normalType) {
 }
 const chapterNav = [...document.querySelectorAll(".rail a")].map(link=>[link,document.getElementById(link.hash.slice(1))]).filter(pair=>pair[1]);
 if (chapterNav.length) {
+  const article = document.querySelector(".reading");
+  const points = document.body.dataset.page === "lesson"
+    ? [...article.querySelectorAll("section[id], .unit[id], h3[id]")] : [];
+  const slug = location.pathname.split("/").pop().replace(/\.html$/, "");
+  const title = document.querySelector("h1").textContent;
+  const currentSection = sectionMenu.querySelector(".current-section");
+  let lastPoint, lastLink;
   let scheduled=false;
   function locate() {
     scheduled=false;
+    const line = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 6;
     let found=chapterNav[0][0];
     for (const [link,section] of chapterNav) {
-      if (section.getBoundingClientRect().top <= Math.min(window.innerHeight*.3,180)) found=link;
+      if (section.getBoundingClientRect().top > line) break;
+      found=link;
     }
-    for (const [link] of chapterNav) {
-      if (link===found) link.setAttribute("aria-current","location");
-      else link.removeAttribute("aria-current");
+    if (found !== lastLink) {
+      lastLink?.removeAttribute("aria-current");
+      found.setAttribute("aria-current","location");
+      currentSection.textContent = found.textContent;
+      lastLink = found;
+    }
+    if (document.visibilityState !== "visible") return;
+    let point;
+    for (const candidate of points) {
+      if (candidate.getBoundingClientRect().top > line) break;
+      point = candidate;
+    }
+    if (point && point !== lastPoint) {
+      lastPoint = point;
+      const section = (point.querySelector("h2, h3") || point).textContent;
+      try { localStorage.setItem(placeKey, JSON.stringify({slug, title, anchor: point.id, section})); } catch {}
     }
   }
-  window.addEventListener("scroll",()=>{if (!scheduled){scheduled=true;requestAnimationFrame(locate);}}, {passive:true});
+  const schedule = () => { if (!scheduled) { scheduled=true; requestAnimationFrame(locate); } };
+  window.addEventListener("scroll", schedule, {passive:true});
+  window.addEventListener("resize", schedule);
+  window.addEventListener("pageshow", schedule);
   locate();
+}
+
+const orders = document.querySelector("#order-lab");
+if (orders) {
+  const select = orders.querySelector("select");
+  const rows = [...orders.querySelectorAll("tbody tr")];
+  const update = () => {
+    let count = 0;
+    for (const row of rows) {
+      row.hidden = select.value !== "all" && row.dataset.orderGroup !== select.value;
+      if (!row.hidden) count++;
+    }
+    orders.querySelector("output").textContent = "Показано строк: " + count + " из " + rows.length + ".";
+  };
+  select.closest("label").hidden = false;
+  select.addEventListener("change", update);
+  update();
+}
+
+const revenue = document.querySelector("#revenue-lab");
+if (revenue) {
+  const select = revenue.querySelector("select");
+  const rows = [...revenue.querySelectorAll("tbody tr")];
+  const format = new Intl.NumberFormat("ru-RU");
+  const update = () => {
+    const option = select.selectedOptions[0];
+    const amounts = option.dataset.amounts.split(",").map(Number);
+    rows.forEach((row, index) => {
+      row.querySelector(".bar-track i").style.width = (100 * amounts[index] / Number(revenue.dataset.maximum)) + "%";
+      row.querySelector(".bar-value").textContent = format.format(amounts[index]);
+    });
+    const total = amounts.reduce((a, b) => a + b, 0);
+    revenue.querySelector("output").textContent = "Заказов: " + option.dataset.orders + ". Выручка: " + format.format(total) + " ₸.";
+  };
+  select.closest("label").hidden = false;
+  select.addEventListener("change", update);
+  update();
 }

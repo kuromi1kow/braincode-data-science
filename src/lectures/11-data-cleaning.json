@@ -1,5 +1,10 @@
 {
   "dataset": "cafe_dirty.csv",
+  "explorer": {
+    "after": "reconcile",
+    "anchor": "order-check",
+    "title": "Куда попала каждая строка?"
+  },
   "requirements": "pandas",
   "chapters": [
     {

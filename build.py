@@ -1,5 +1,7 @@
 """Generate the buildless GitHub Pages edition from student-facing course sources."""
 from course_ui import CATALOG, DRIVE, catalog, section_menu, e, home, link, page
+from lesson_labs import order_check, revenue_by_day
+from functools import lru_cache
 from hashlib import sha256
 import csv
 import json
@@ -8,6 +10,7 @@ import re
 
 BASE = Path(__file__).resolve().parent
 COLAB = "https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/"
+@lru_cache(maxsize=None)
 def read(name):
     return json.loads((BASE / "src" / (name + ".json")).read_text(encoding="utf-8"))
 course, cases, walks, books, primers = map(read, ("course","cases","walkthroughs","books","primers"))
@@ -92,8 +95,8 @@ def lesson(i,t):
         contents+='<div class="checkpoint"><strong>Остановитесь и проверьте себя</strong>'+p(unit['question'])+reveal('Разобрать ответ',p(unit['answer']))+'</div></div>'
     body+=section('deeper','Подробный разбор',contents)
     samples=''
-    for w in walks[i]:
-        samples+='<h3>'+e(w['title'])+'</h3>'+p(w['intro'])+code(w['code'])+reveal('Показать вывод и объяснение','<pre class="out">'+e(w['output'])+'</pre>'+p(w['explain']))
+    for number, w in enumerate(walks[i], 1):
+        samples+=f'<h3 id="example-{number}">'+e(w['title'])+'</h3>'+p(w['intro'])+code(w['code'])+reveal('Показать вывод и объяснение','<pre class="out">'+e(w['output'])+'</pre>'+p(w['explain']))
     body+=section('code','Код по шагам',p('Перед запуском прочитайте пример и запишите, что появится на экране. Затем откройте вывод под кодом и сравните со своим ответом.')+samples+simulator(i))
     body+=section('workshop','Лаборатория · '+labs[str(num)]['title'],workshop(num,t))
     demo=''.join(p(x) for x in t['example'])+code(t['code'])+p(t['explain'])
@@ -149,8 +152,8 @@ def lecture_slide(slide, examples):
     return ''.join(parts)
 
 
-def book_discussion(item):
-    parts = ['<h3>'+e(item['title'])+'</h3>', '<p class="credit">'+link(item['url'],item['book'])+'</p>']
+def book_discussion(item, number):
+    parts = [f'<h3 id="book-entry-{number}">'+e(item['title'])+'</h3>', '<p class="credit">'+link(item['url'],item['book'])+'</p>']
     parts.extend(p(paragraph) for paragraph in item['paragraphs'])
     if 'quote' in item:
         parts.append('<blockquote>'+p(item['translation'])+'</blockquote><p class="credit">Перевод для курса · '+link(item['license'],'CC BY 4.0')+'</p>'+
@@ -163,11 +166,9 @@ def book_discussion(item):
     return ''.join(parts)
 
 
-def prepared_lesson(i, topic):
-    guide = read(topic['reader'])
-    chapters = guide['chapters']
-    handouts = '../handouts/'+topic['slug']+'/'
-    cells = json.loads((BASE/'notebooks'/topic['notebook']).read_text(encoding='utf-8'))['cells']
+@lru_cache(maxsize=None)
+def notebook_examples(filename):
+    cells = json.loads((BASE/'notebooks'/filename).read_text(encoding='utf-8'))['cells']
     # A1, B1 and similar labels are printed on the slides and in the student notebook.
     examples = {}
     for heading, following in zip(cells, cells[1:]):
@@ -175,8 +176,61 @@ def prepared_lesson(i, topic):
             label = re.match(r'^## ([A-Z]\d+)\.', ''.join(heading['source']))
             if label:
                 examples[label[1]] = ''.join(following['source'])
+    return examples
 
-    nav = [(c['anchor'],c['title']) for c in chapters]
+
+def search_targets(i, topic):
+    def identifiers(source):
+        return ' '.join(dict.fromkeys(re.findall(r'[A-Za-z_][A-Za-z0-9_.]*', source)))
+
+    if 'reader' in topic:
+        guide = read(topic['reader'])
+        examples = notebook_examples(topic['notebook'])
+        for chapter in guide['chapters']:
+            yield chapter['anchor'], chapter['title'], ''
+            for slide in chapter['slides']:
+                cell = slide.get('cell', '')
+                label = f"{cell} · {slide['title']}" if cell else slide['title']
+                terms = f"слайд {slide['number']} {slide['lead']} {identifiers(examples.get(cell, ''))}"
+                yield f"slide-{slide['number']}", label, terms
+        if lab := guide.get('explorer'):
+            yield lab['anchor'], lab['title'], 'интерактивная практика кафе'
+        for number, entry in enumerate(guide['reading'], 1):
+            yield f'book-entry-{number}', entry['title'], 'книга чтение учебник ' + entry['book']
+        yield 'practice', 'Практика и файлы занятия', 'блокнот Colab CSV'
+        yield 'homework', 'Домашняя работа', 'дз блокнот Colab'
+    else:
+        primer = primers[i]
+        yield 'start', primer[0], ' '.join(primer[3:])
+        excerpt = excerpts[str(i+1)]
+        yield 'book-text', excerpt['title'], 'книга чтение учебник '+excerpt['book']+' '+excerpt['author']
+        case = cases[f'{i:02}']
+        yield 'case', case['title'], 'разбор задачи '+case['challenge']
+        for number, unit in enumerate(deep[str(i+1)], 1):
+            yield f'chapter-{number}', unit['title'], ' '.join(re.findall(r'`([^`]+)`', ' '.join(unit['paragraphs'])))
+        for number, sample in enumerate(walks[i], 1):
+            yield f'example-{number}', sample['title'], sample['intro']+' '+identifiers(sample['code'])
+        lab = labs[str(i+1)]
+        for number, step in enumerate(lab['steps'], 1):
+            yield f'lab-step-{number}', step['question'], 'лаборатория '+identifiers(step['code'])
+        yield 'practice', 'Практика и домашнее задание', 'дз блокнот Colab'
+        yield 'quiz', 'Самопроверка', ' '.join(topic['quiz'] + topic['errors'])
+        if topic.get('exercise_collection'):
+            yield 'numpy-homework', topic['exercise_collection']['title'], '100 упражнений дз NumPy'
+
+
+def prepared_lesson(i, topic):
+    guide = read(topic['reader'])
+    chapters = guide['chapters']
+    explorer = guide.get('explorer')
+    handouts = '../handouts/'+topic['slug']+'/'
+    examples = notebook_examples(topic['notebook'])
+
+    nav = []
+    for chapter in chapters:
+        nav.append((chapter['anchor'], chapter['title']))
+        if explorer and chapter['anchor'] == explorer['after']:
+            nav.append((explorer['anchor'], explorer['title']))
     nav += [('book-text','Из книг'),('practice','Практика и файлы'),('homework','Домашняя работа')]
     first = chapters[0]['anchor']
     title = e(topic['title'])
@@ -184,7 +238,10 @@ def prepared_lesson(i, topic):
               f' &nbsp;/&nbsp; Занятие {i+1:02} · {e(topic["week"])}</div><h1>{title}</h1>'+
               '<p class="intro">'+e(topic['summary'])+'</p>'+
               '<div class="actions">'+link('#'+first,'Читать разбор','btn primary')+
-              link('#book-text','Из книг','btn')+link(topic['presentation_url'],'Открыть слайды','btn')+link('#homework','К домашней работе','btn')+'</div></header>')
+              link(COLAB+topic['notebook'],'Открыть в Colab','btn')+link(topic['presentation_url'],'Открыть слайды','btn')+'</div>'+
+              '<nav class="lesson-shortcuts" aria-label="Материалы лекции">'+
+              (link('#'+explorer['anchor'],'Практика на странице') if explorer else '')+
+              link('#book-text','Из книг')+link('#homework','Домашняя работа')+'</nav></header>')
     parts = [header,'<div class="layout">',section_menu(nav,reader=True),'<article class="reading">']
     for chapter in chapters:
         slides = chapter['slides']
@@ -195,8 +252,11 @@ def prepared_lesson(i, topic):
         content.extend(lecture_slide(s,examples) for s in slides)
         content.append('<div class="checkpoint"><strong>Проверьте себя</strong>'+p(chapter['question'])+reveal('Сверить ответ',p(chapter['answer']))+'</div>')
         parts.append(section(chapter['anchor'],chapter['title'],''.join(content)))
+        if explorer and chapter['anchor'] == explorer['after']:
+            render = {'order-check': order_check, 'revenue-by-day': revenue_by_day}[explorer['anchor']]
+            parts.append(section(explorer['anchor'], explorer['title'], render()))
 
-    reading = ''.join(book_discussion(item) for item in guide['reading'])
+    reading = ''.join(book_discussion(item, n) for n, item in enumerate(guide['reading'], 1))
     parts.append(section('book-text','Из книг · применяем к данным кафе',reading+
                          '<h3>Документация к примерам</h3><ul>'+''.join('<li>'+link(url,label)+'</li>' for label,url in guide['sources'])+'</ul>'))
     practice = p('Выполняйте ячейки сверху вниз. Первая ячейка создаёт учебный CSV. Для локального повторения понадобятся Jupyter и '+guide['requirements']+'.')
@@ -243,7 +303,7 @@ def workshop(num,topic):
     lab=labs[str(num)]
     body=p(lab['brief'])+'<div class="notes"><strong>Исходные данные</strong>'+p(lab['inputs'])+'</div>'+link(COLAB+topic['slug']+'-workshop.ipynb','Запустить лабораторию в Colab','btn primary')
     for k,step in enumerate(lab['steps'],1):
-        body+='<h3>Шаг '+str(k)+'. '+e(step['question'])+'</h3>'+code(step['code'])+reveal('Проверить результат','<pre class="out">'+e(step['output'])+'</pre>'+p(step['why']))
+        body+=f'<h3 id="lab-step-{k}">Шаг '+str(k)+'. '+e(step['question'])+'</h3>'+code(step['code'])+reveal('Проверить результат','<pre class="out">'+e(step['output'])+'</pre>'+p(step['why']))
     bug=lab['mistake']
     return body+'<h3>Программа выполняется. Где ошибка в выводе?</h3>'+code(bug['code'])+reveal('Разобрать ошибку','<pre class="out">'+e(bug['output'])+'</pre>'+p(bug['why']))+'<div class="checkpoint"><strong>Измените задачу</strong>'+p(lab['transfer'])+reveal('Сверить свой результат',p(lab['check']))+'</div>'
 
@@ -271,8 +331,8 @@ def main():
     assert sum('reader' not in topic for topic in course)==len(walks)==len(primers)==len(cases)
     (BASE/'lessons').mkdir(exist_ok=True)
     pages = {
-        'index.html': home(),
-        CATALOG: catalog(course),
+        'index.html': home(course),
+        CATALOG: catalog(course, {topic['slug']: list(search_targets(i, topic)) for i, topic in enumerate(course)}),
         'materials.html': materials(),
         'books.html': library(),
     }

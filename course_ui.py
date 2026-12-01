@@ -77,7 +77,13 @@ def page(title, body, *, active, depth="", description="Учебник Data Scie
 </body></html>"""
 
 
-def home():
+def resume_link(course, catalog_path):
+    slugs = " ".join(topic["slug"] for topic in course)
+    return (f'<a class="resume-link" href="{catalog_path}" data-resume="{e(slugs)}" hidden>'
+            '<strong>Продолжить чтение</strong><span></span></a>')
+
+
+def home(course):
     # Existing bookmarks may point to any of these fragments on the old landing page.
     anchors = ''.join(f'<span id="{key}" data-moved-to="{CATALOG}#{key}"></span>'
                       for key in ("lessons", "track-1", "track-2", "track-9"))
@@ -87,7 +93,9 @@ def home():
         <p class="eyebrow">Учебник для студентов</p>
         <h1>Data <span>Science</span></h1>
         <p class="intro">От первого вопроса к данным до отчёта с таблицами и графиками на Python. Разбирайте примеры и проверяйте свои решения в Google Colab.</p>
-        <div class="actions">{anchors}{link(CATALOG, 'Открыть программу', 'btn primary')}</div>
+        <div class="actions">{anchors}{link(CATALOG, 'Открыть программу', 'btn primary')}
+          {link(CATALOG + '#week-plan', 'К занятиям недели', 'btn') if course[-1].get('week') else ''}</div>
+        {resume_link(course, CATALOG)}
       </div>
       <img class="hero-photo" src="assets/study.jpg" width="1200" height="800"
            alt="Студент строит карандашом столбчатую диаграмму в тетради.">
@@ -105,17 +113,21 @@ def home():
     return page("Data Science для студентов", body, active="home")
 
 
-def catalog(course):
+def catalog(course, sections_by_lesson):
     groups = {}
     for number, topic in enumerate(course, start=1):
         groups.setdefault(topic["module"], []).append((number, topic))
 
     week_plan = ""
     if week := course[-1].get("week"):
-        week_links = [link(topic["slug"]+".html", f'{number:02} · {topic["title"]}')
-                      for number, topic in enumerate(course, start=1) if topic.get("week")==week]
-        week_plan = (f'<nav id="week-plan" class="week-plan" aria-label="План занятий на неделю">'
-                     f'<strong>{e(week)}</strong>'+''.join(week_links)+'</nav>')
+        week_links = [
+            f'<a href="{e(topic["slug"])}.html"><span>Лекция {number}</span>'
+            f'<strong>{e(topic["title"])}</strong></a>'
+            for number, topic in enumerate(course, start=1) if topic.get("week") == week
+        ]
+        week_plan = ('<nav id="week-plan" class="week-plan" aria-labelledby="week-title">'
+                     f'<div><h2 id="week-title">Занятия недели</h2><p>{e(week)}</p></div>'
+                     + ''.join(week_links) + '</nav>')
 
     filters = ['<button type="button" data-module="" aria-pressed="true">Все</button>']
     sections = []
@@ -124,11 +136,17 @@ def catalog(course):
         filters.append(f'<button type="button" data-module="{anchor}" aria-pressed="false">{e(module)}</button>')
         rows = []
         for number, topic in entries:
+            filename = e(topic['slug']) + '.html'
+            matches = ''.join(
+                f'<li data-terms="{e(terms)}">{link(filename + "#" + anchor, label)}</li>'
+                for anchor, label, terms in sections_by_lesson[topic['slug']]
+            )
             rows.append(f"""
-              <li data-lesson="{e(topic['keywords'])}"><a href="{e(topic['slug'])}.html">
+              <li data-lesson="{e(topic['keywords'])}"><a class="lesson-link" href="{filename}">
                 <span class="number">{number:02}</span>
                 <span><strong>{e(topic['title'])}</strong><span class="blurb">{e(topic['summary'])}</span></span>
-              </a></li>""")
+              </a><div class="search-hits" hidden><ul aria-label="Разделы занятия">{matches}</ul>
+                <button type="button" class="more-hits" aria-expanded="false" hidden></button></div></li>""")
         sections.append(f"""
           <section class="module" id="{anchor}" aria-labelledby="{anchor}-heading">
             <h2 id="{anchor}-heading">{e(module)}</h2>
@@ -138,13 +156,14 @@ def catalog(course):
       <header class="page-head">
         <p class="eyebrow">Курс Data Science</p>
         <h1>Программа занятий</h1>
-        <p class="intro">Начните с введения или найдите тему для повторения. В каждом занятии есть разборы, практика и домашнее задание.</p>
+        <p class="intro">Начните с первого занятия или найдите нужный пример по теме, названию функции или номеру ячейки.</p>
         {week_plan}
+        {resume_link(course, 'index.html')}
       </header>
       <div id="lessons">
         <div id="catalog-tools" class="catalog-tools" hidden>
-          <label class="search"><span>Поиск по занятиям</span>
-            <input id="lesson-search" type="search" placeholder="Например, циклы или NumPy"></label>
+          <label class="search"><span>Поиск по лекциям и примерам</span>
+            <input id="lesson-search" type="search" placeholder="drop_duplicates, B8, циклы"></label>
           <div class="filters" role="group" aria-label="Раздел программы">{''.join(filters)}</div>
         </div>
         <div class="results-line"><p id="found" role="status">Занятий: {len(course)}</p>
@@ -164,5 +183,6 @@ def section_menu(entries, *, reader=False):
         </div>
       </div>""" if reader else ""
     return f"""<aside class="rail"><details class="section-menu" open>
-      <summary>Содержание</summary><nav aria-label="Содержание страницы">{items}</nav>
+      <summary>Содержание<span class="current-section" aria-hidden="true"></span></summary>
+      <nav aria-label="Содержание страницы">{items}</nav>
 {size_controls}</details></aside>"""
