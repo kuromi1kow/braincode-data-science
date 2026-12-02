@@ -3,7 +3,7 @@
 from html.parser import HTMLParser
 import unittest
 
-from build import BASE, course, search_targets
+from build import BASE, course, reading, reading_targets, search_targets
 
 
 class PageIds(HTMLParser):
@@ -20,10 +20,12 @@ class PageIds(HTMLParser):
 
 class CatalogTest(unittest.TestCase):
     def test_every_search_target_has_a_heading_in_the_lesson(self):
-        for i, topic in enumerate(course):
+        targets = [(topic, search_targets(i, topic)) for i, topic in enumerate(course)]
+        targets.extend((topic, reading_targets(topic)) for topic in reading.values())
+        for topic, entries in targets:
             lesson = BASE / "lessons" / (topic["slug"] + ".html")
             ids = PageIds(lesson.read_text(encoding="utf-8")).ids
-            for anchor, label, _ in search_targets(i, topic):
+            for anchor, label, _ in entries:
                 with self.subTest(lesson=topic["slug"], result=label):
                     self.assertIn(anchor, ids)
 

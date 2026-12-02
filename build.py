@@ -20,6 +20,7 @@ transitions = read("transitions")
 section_paths = read("section_paths")
 section_groups = read("section_groups")
 section_examples = read("section_examples")
+reading = read("reading")
 def prose(text):
     return re.sub(r'`([^`]+)`',r'<code>\1</code>', e(text))
 def p(text):
@@ -55,13 +56,16 @@ def chart_figure(figure):
             f'<figcaption>{e(figure["caption"])}</figcaption></figure>')
 
 
-def worked_example(example, level='h3'):
+def example_body(example):
     figure = chart_figure(example['figure']) if 'figure' in example else ''
-    return ('<div class="worked-example">'
-            f'<{level} id="{e(example["id"])}">{e(example["title"])}</{level}>'
-            +p(example['lead'])+code(example['code'])
+    return (p(example['lead'])+code(example['code'])
             +reveal('Сверить вывод и объяснение', '<pre class="out">'+e(example['output'])+'</pre>'+p(example['explain']))
-            +figure+'</div>')
+            +figure)
+
+
+def worked_example(example, level='h3'):
+    return (f'<div class="worked-example"><{level} id="{e(example["id"])}">{e(example["title"])}</{level}>'
+            +example_body(example)+'</div>')
 
 
 def pandas_workthrough(examples, dataset):
@@ -83,6 +87,14 @@ def lesson_pager(i):
             path += '#transition'
         following = link(path, 'Далее · ' + topic['title'])
     return '<nav class="pager" aria-label="Между занятиями">'+previous+following+'</nav>'
+
+
+def reading_rec(lesson_slug):
+    if continuation := reading.get(lesson_slug):
+        body = p(continuation['summary'])
+        body += link(continuation['slug']+'.html', continuation['title'], 'btn')
+        return section('next-reading', 'Самостоятельное чтение', body)
+    return ''
 
 
 def transition_section(i):
@@ -151,6 +163,8 @@ def lesson(i,t):
         titles.insert(0, ('transition', 'Переход к теме'))
     if assignment:
         titles.insert(-2, ('numpy-homework', 'ДЗ · 100 упражнений'))
+    if t['slug'] in reading:
+        titles.append(('next-reading', 'Самостоятельное чтение'))
     nav = section_menu(titles, reader=True)
     start=p(t['why'])+'<h3>'+e(primer[0])+'</h3>'+p(primer[1])+p(primer[2])+'<dl>'+''.join('<dt class="term">'+e(primer[j])+'</dt><dd>'+prose(primer[j+1])+'</dd>' for j in (3,5,7))+'</dl>'+setup(i)
     if t.get('dataset'):
@@ -205,7 +219,7 @@ def lesson(i,t):
     recommended=[r for group in resources for r in group['items'] if num in r['lessons']]
     extras=('<h3>Ссылки от преподавателя</h3>'+resource_links(recommended)) if recommended else ''
     body+=section('reading','Что почитать',chapter_links(pick,True)+'<h3>Документация</h3>'+'<ul>'+''.join('<li>'+link(url,label)+'</li>' for label,url in t['sources'])+'</ul>'+link('../books.html','Вся книжная полка')+extras)
-    return page(t['title'],body+lesson_pager(i)+'</article></div>',active='lesson',depth='../',description=t['summary'])
+    return page(t['title'],body+reading_rec(t['slug'])+lesson_pager(i)+'</article></div>',active='lesson',depth='../',description=t['summary'])
 
 
 def lecture_slide(slide, examples, level='h3'):
@@ -256,10 +270,11 @@ def notebook_examples(filename):
     return examples
 
 
-def search_targets(i, topic):
-    def identifiers(source):
-        return ' '.join(dict.fromkeys(re.findall(r'[A-Za-z_][A-Za-z0-9_.]*', source)))
+def identifiers(source):
+    return ' '.join(dict.fromkeys(re.findall(r'[A-Za-z_][A-Za-z0-9_.]*', source)))
 
+
+def search_targets(i, topic):
     if transition := transitions.get(topic['slug']):
         yield 'transition', transition['title'], 'переход к теме повторение ' + transition['previous_label']
 
@@ -325,6 +340,8 @@ def prepared_lesson(i, topic):
         if explorer and chapter['anchor'] == explorer['after']:
             nav.append((explorer['anchor'], explorer['title']))
     nav += [('book-text','Из книг'),('practice','Практика и файлы'),('homework','Домашняя работа')]
+    if topic['slug'] in reading:
+        nav.append(('next-reading', 'Самостоятельное чтение'))
     first = chapters[0]['anchor']
     opening = 'transition' if bridge else first
     title = e(topic['title'])
@@ -364,8 +381,8 @@ def prepared_lesson(i, topic):
             render = {'order-check': order_check, 'revenue-by-day': revenue_by_day}[explorer['anchor']]
             parts.append(section(explorer['anchor'], explorer['title'], render()))
 
-    reading = ''.join(book_discussion(item, n) for n, item in enumerate(guide['reading'], 1))
-    parts.append(section('book-text','Из книг · применяем к данным кафе',reading+
+    book_reading = ''.join(book_discussion(item, n) for n, item in enumerate(guide['reading'], 1))
+    parts.append(section('book-text','Из книг · применяем к данным кафе',book_reading+
                          '<h3>Документация к примерам</h3><ul>'+''.join('<li>'+link(url,label)+'</li>' for label,url in guide['sources'])+'</ul>'))
     practice = p('Выполняйте ячейки сверху вниз. Первая ячейка создаёт учебный CSV. Для локального повторения понадобятся Jupyter и '+guide['requirements']+'.')
     practice += '<div class="actions">'+link(COLAB+topic['notebook'],'Открыть практику в Colab','btn primary')+link('../notebooks/'+topic['notebook'],'Скачать блокнот','btn',download=True)+'</div>'
@@ -379,8 +396,77 @@ def prepared_lesson(i, topic):
     homework = p(hw['intro'])+'<p><strong>Максимум 10 баллов.</strong></p><ol class="exercise">'+tasks+'</ol>'+p(hw['submit'])
     homework += '<div class="actions">'+link(COLAB+topic['homework_notebook'],'Решать домашнюю работу в Colab','btn primary')+link('../notebooks/'+topic['homework_notebook'],'Скачать тетрадь для сдачи','btn',download=True)+'</div>'
     homework += '<p>'+link(handouts+'homework.md','Скачать условия и критерии',download=True)+'</p>'
-    parts.extend([section('homework','Домашняя работа',homework),lesson_pager(i),'</article></div>'])
+    parts.extend([section('homework','Домашняя работа',homework),reading_rec(topic['slug']),lesson_pager(i),'</article></div>'])
     return page(topic['title'],''.join(parts),active='lesson',depth='../',description=topic['summary'])
+
+
+def reading_page(topic, previous):
+    name = topic['title']
+    notebook = topic['slug']+'.ipynb'
+    previous_title = previous.get('catalog_title', previous['title'])
+    previous_link = link(previous['slug']+'.html', 'Повторить · '+previous_title)
+    entries = [(chapter['id'], chapter['title']) for chapter in topic['chapters']]
+    navigation = entries+[('exercise', 'Самопроверка'), ('sources', 'Что читать дальше')]
+    first = entries[0][0]
+    body = (f'<header class="lesson-head"><div class="eyebrow">{link("index.html", "Программа")}'
+            f' &nbsp;/&nbsp; Самостоятельное чтение</div><h1>{e(name)}</h1>'
+            f'<p class="intro">{e(topic["summary"])}</p><div class="actions">'
+            +link('#'+first, 'Начать читать', 'btn primary')+link(COLAB+notebook, 'Открыть в Colab', 'btn')
+            +link('../notebooks/'+notebook, 'Скачать блокнот', 'btn', download=True)+'</div></header>'
+            '<div class="layout">'+section_menu(navigation, reader=True)+'<article class="reading">')
+    body += p(topic['opening'])+'<p class="transition-back">'+previous_link+'</p>'
+    body += p('Запускайте ячейки сверху вниз. В следующих примерах используются данные из предыдущих.')
+    body += subsection_index(entries, 'Главы для чтения')
+    for chapter in topic['chapters']:
+        content = ''.join(p(paragraph) for paragraph in chapter['paragraphs'])
+        content += example_body(chapter)
+        content += ('<div class="checkpoint">'+p(chapter['question'])
+                    +reveal('Сверить рассуждение', p(chapter['answer']))+'</div>')
+        body += section(chapter['id'], chapter['title'], content)
+    exercise = topic['exercise']
+    body += section('exercise', 'Попробуйте самостоятельно',
+                    p(exercise['question'])+reveal('Сверить результат', p(exercise['answer'])))
+    sources = ''.join('<li>'+link(url, title)+'<span>'+prose(note)+'</span></li>'
+                      for title, url, note in topic['references'])
+    body += section('sources', 'Что читать дальше', f'<ul class="reading-list">{sources}</ul>')
+    body += ('<nav class="pager" aria-label="Между занятиями">'+previous_link+
+             link('index.html', 'К программе')+'</nav></article></div>')
+    return page(name, body, active='lesson', depth='../', description=topic['summary'])
+
+
+def reading_targets(topic):
+    for chapter in topic['chapters']:
+        yield chapter['id'], chapter['title'], chapter['lead']+' '+identifiers(chapter['code'])
+    yield 'exercise', 'Попробуйте самостоятельно', 'самопроверка упражнения'
+    yield 'sources', 'Что читать дальше', 'книги источники документация'
+
+
+def reading_notebook(topic):
+    content = [('markdown', f"# {topic['title']}\n\n{topic['opening']}\n\nВыполняйте ячейки по порядку.")]
+    for chapter in topic['chapters']:
+        paragraphs = '\n\n'.join(chapter['paragraphs'])
+        content += [
+            ('markdown', f"## {chapter['title']}\n\n{paragraphs}\n\n{chapter['lead']}"),
+            ('code', chapter['code']),
+            ('markdown', f"**Ожидаемый вывод**\n\n```text\n{chapter['output']}\n```\n\n{chapter['explain']}\n\n"
+                         f"**Вопрос.** {chapter['question']}\n\n{chapter['answer']}"),
+        ]
+    exercise = topic['exercise']
+    references = '\n'.join(f'- [{title}]({url})' for title, url, _ in topic['references'])
+    content += [('markdown', f"## Самопроверка\n\n{exercise['question']}"),
+                ('code', '# Ваше решение'),
+                ('markdown', f"**Контроль.** {exercise['answer']}\n\n## Что читать дальше\n\n{references}")]
+    cells = []
+    for number, (kind, source) in enumerate(content):
+        cell = dict(cell_type=kind, id=f'reading-{number}', metadata={}, source=source.splitlines(keepends=True))
+        if kind == 'code':
+            cell.update(outputs=[], execution_count=None)
+        cells.append(cell)
+    notebook = dict(cells=cells, metadata={'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'},
+                                          'language_info': {'name': 'python'}},
+                    nbformat=4, nbformat_minor=5)
+    (BASE/'notebooks'/(topic['slug']+'.ipynb')).write_text(json.dumps(notebook, ensure_ascii=False, indent=1)+'\n', encoding='utf-8')
+
 
 def book_card(book, heading):
     url, title = book['url'], book['title']
@@ -474,9 +560,12 @@ def lab_notebook(i,topic):
 def main():
     assert sum('reader' not in topic for topic in course)==len(walks)==len(primers)==len(cases)
     (BASE/'lessons').mkdir(exist_ok=True)
+    course_by_slug = {topic['slug']: topic for topic in course}
+    targets = {topic['slug']: list(search_targets(i, topic)) for i, topic in enumerate(course)}
+    targets.update({topic['slug']: list(reading_targets(topic)) for topic in reading.values()})
     pages = {
-        'index.html': home(course),
-        CATALOG: catalog(course, {topic['slug']: list(search_targets(i, topic)) for i, topic in enumerate(course)}),
+        'index.html': home(course, reading),
+        CATALOG: catalog(course, targets, reading),
         'materials.html': materials(),
         'books.html': library(),
     }
@@ -486,6 +575,9 @@ def main():
         else:
             lab_notebook(i, topic)
             pages[lesson_url(i)] = lesson(i, topic)
+    for previous, topic in reading.items():
+        pages[f"lessons/{topic['slug']}.html"] = reading_page(topic, course_by_slug[previous])
+        reading_notebook(topic)
 
     # A shared version keeps navigation from mixing different cached editions of the header.
     version = sha256('\0'.join(pages.values()).encode('utf-8')).hexdigest()[:12]

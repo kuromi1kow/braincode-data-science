@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta id="dark-chrome" name="theme-color" content="#1b272b" media="screen and (prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Выбираем знаменатель, сравниваем шкалы и проверяем, как крупный заказ меняет среднее и медиану.">
+  <title>Визуализация 2. Шкалы, доли и честные сравнения · Tech Orda / BrainCode</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../assets/style.css?v=2779c4df7c55">
+  <link id="dark-palette" rel="stylesheet" href="../assets/dark.css?v=161d72ccf070" media="screen and (prefers-color-scheme: dark)">
+  <noscript><style>.theme-toggle, .theme-system { display: none; }</style></noscript>
+  <script src="../assets/theme.js?v=c96073bb852b"></script>
+  <script src="../assets/site.js?v=0bbef243b0df" defer></script>
+</head>
+<body data-page="lesson">
+  <a class="skip" href="#content">К содержанию</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../index.html?v=d7ef3ceec827"><strong>BrainCode</strong><span class="partners">Astana Hub · Tech Orda</span></a>
+    <nav aria-label="Навигация курса"><a href="../index.html?v=d7ef3ceec827">Главная</a><a href="../lessons/index.html?v=d7ef3ceec827" aria-current="location">Программа</a><a href="../books.html?v=d7ef3ceec827">Книги</a><a href="../materials.html?v=d7ef3ceec827">Материалы</a></nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" title="Переключить тему">
+      <span aria-hidden="true" class="theme-moon">☾</span><span aria-hidden="true" class="theme-sun">☀︎</span>
+    </button>
+  </div></header>
+  <main id="content" class="wrap" tabindex="-1"><header class="lesson-head"><div class="eyebrow"><a href="index.html?v=d7ef3ceec827">Программа</a> &nbsp;/&nbsp; Самостоятельное чтение</div><h1>Визуализация 2. Шкалы, доли и честные сравнения</h1><p class="intro">Выбираем знаменатель, сравниваем шкалы и проверяем, как крупный заказ меняет среднее и медиану.</p><div class="actions"><a href="#shares" class="btn primary">Начать читать</a><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/visualization-2.ipynb" class="btn">Открыть в Colab</a><a href="../notebooks/visualization-2.ipynb" class="btn" download>Скачать блокнот</a></div></header><div class="layout"><aside class="rail"><details class="section-menu" open>
+      <summary>Содержание<span class="current-section" aria-hidden="true"></span></summary>
+      <nav aria-label="Содержание страницы"><a href="#shares">Определите, долю чего показывает график</a><a href="#baseline">Проверьте, откуда растут столбцы</a><a href="#typical-order">Среднее и медиана реагируют на крупный заказ по-разному</a><a href="#denominators">Показывайте, на скольких наблюдениях основана доля</a><a href="#exercise">Самопроверка</a><a href="#sources">Что читать дальше</a></nav>
+<div class="reader-tools" hidden>
+        <span class="smallcap">Размер текста</span>
+        <div class="type-buttons">
+          <button id="normal-type" aria-pressed="true" type="button">Обычный</button>
+          <button id="large-type" aria-pressed="false" type="button">Крупный</button>
+        </div>
+      </div></details></aside><article class="reading"><p>В первой части мы построили четыре графика по восьми заказам кафе. Теперь используем те же суммы, чтобы проверить, как выбор знаменателя, шкалы и показателя меняет вывод. Последний пример даст отдельный случай с разным числом наблюдений.</p><p class="transition-back"><a href="12-data-visualization.html?v=d7ef3ceec827">Повторить · Визуализация 1. Четыре основных графика</a></p><p>Запускайте ячейки сверху вниз. В следующих примерах используются данные из предыдущих.</p><div class="inside-toc subsection-index"><p class="smallcap">Главы для чтения</p><ol><li><a href="#shares">Определите, долю чего показывает график</a></li><li><a href="#baseline">Проверьте, откуда растут столбцы</a></li><li><a href="#typical-order">Среднее и медиана реагируют на крупный заказ по-разному</a></li><li><a href="#denominators">Показывайте, на скольких наблюдениях основана доля</a></li></ol></div><section id="shares"><h2>Определите, долю чего показывает график</h2><p>Вопрос «Какую часть денег принёс кофе?» требует разделить выручку категории на общую выручку. Вопрос «Какую часть покупок составил кофе?» требует поделить число кофейных заказов на число всех заказов.</p><p>На графике обе величины можно подписать знаком процента. Чтобы читатель понял знаменатель, уточните в заголовке, идёт речь о деньгах или заказах, и укажите период 23–26 ноября.</p><p>Соберём суммы и частоты по категориям из знакомых восьми заказов.</p><div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>import pandas as pd
+
+sales = pd.DataFrame({
+    &quot;category&quot;: [&quot;coffee&quot;, &quot;tea&quot;, &quot;snack&quot;, &quot;coffee&quot;, &quot;tea&quot;, &quot;coffee&quot;, &quot;snack&quot;, &quot;coffee&quot;],
+    &quot;total&quot;: [1000, 350, 750, 500, 700, 1500, 500, 1000],
+})
+revenue = sales.groupby(&quot;category&quot;)[&quot;total&quot;].sum()
+counts = sales.groupby(&quot;category&quot;).size()
+for name in revenue.index:
+    money = 100 * revenue[name] / revenue.sum()
+    orders = 100 * counts[name] / counts.sum()
+    print(name, f&quot;{money:.1f}%&quot;, f&quot;{orders:.1f}%&quot;)</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">coffee 63.5% 50.0%
+snack 19.8% 25.0%
+tea 16.7% 25.0%</pre><p>Кофе составляет половину заказов и около 63,5% выручки. Разные доли отвечают на разные вопросы.</p></details><div class="checkpoint"><p>Можно ли по графику доли выручки узнать количество проданных чашек?</p><details><summary>Сверить рассуждение</summary><p>Нужны данные о количестве чашек или цена и состав продаж. Доля выручки сама по себе даёт только отношение денежных сумм.</p></details></div></section><section id="baseline"><h2>Проверьте, откуда растут столбцы</h2><p>У чая 1 050 ₸, у закусок 1 250 ₸. Если столбцы растут от нуля, их длины соответствуют суммам. При начале оси с 1 000 ₸ видимые части будут 50 и 250 ₸. Разница 200 ₸ визуально будет выглядеть как пятикратное отношение.</p><p>Для столбцов, которые кодируют величину длиной, обычно оставляйте ноль. Для вопроса о небольшой разнице можно показать сами значения, разницу или точки на явно подписанной шкале.</p><p>На двух графиках одни данные. Меняется только нижняя граница вертикальной оси.</p><div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>import matplotlib.pyplot as plt
+
+values = revenue.loc[[&quot;tea&quot;, &quot;snack&quot;]].tolist()
+print(values, values[1] - values[0])
+print(f&quot;Отношение сумм {values[1] / values[0]:.2f}&quot;)
+visible_ratio = (values[1] - 1000) / (values[0] - 1000)
+print(f&quot;Отношение видимых частей {visible_ratio:.2f}&quot;)
+
+fig, axes = plt.subplots(1, 2, figsize=(7, 4))
+labels = [f&quot;{value:,}&quot;.replace(&quot;,&quot;, &quot; &quot;) for value in values]
+for ax, lower in zip(axes, [0, 1000]):
+    bars = ax.bar([&quot;Чай&quot;, &quot;Закуски&quot;], values)
+    ax.bar_label(bars, labels=labels, padding=4)
+    title = f&quot;Ось от {lower:,} ₸&quot;.replace(&quot;,&quot;, &quot; &quot;)
+    ax.set(ylim=(lower, 1400), title=title)
+axes[0].set_ylabel(&quot;Выручка, ₸&quot;)
+fig.tight_layout()
+plt.show()</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">[1050, 1250] 200
+Отношение сумм 1.19
+Отношение видимых частей 5.00</pre><p>Слева видно относительное отличие сумм. Справа та же разница занимает большую часть рисунка из-за обрезки. Сами числа не изменились.</p></details><figure class="lecture-chart"><a href="../assets/lectures/cafe-axis-baselines.png"><img loading="lazy" width="1120" height="640" src="../assets/lectures/cafe-axis-baselines.png" alt="Два графика по чаю 1050 и закускам 1250 тенге. Слева ось начинается с нуля, справа с 1000, поэтому разница справа выглядит сильнее."></a><figcaption>Одинаковые суммы с разными нижними границами оси. Правый график показывает, как обрезка искажает сравнение длин.</figcaption></figure><div class="checkpoint"><p>Можно ли утверждать по правому графику, что закуски принесли в пять раз больше выручки?</p><details><summary>Сверить рассуждение</summary><p>Отношение самих сумм равно 1250 / 1050 ≈ 1,19. Отношение 5 относится только к видимым частям столбцов после обрезки.</p></details></div></section><section id="typical-order"><h2>Среднее и медиана реагируют на крупный заказ по-разному</h2><p>Средний чек равен общей сумме, делённой на число заказов. Медиана находится в середине отсортированного ряда. Для восьми заказов это среднее четвёртого и пятого значений.</p><p>Добавим модельный заказ на 5 000 ₸. Он увеличит сумму на 5 000, но в упорядоченном ряду окажется в самом конце. Посмотрим, насколько сместится каждый показатель.</p><p>Сравните статистики для восьми наблюдений и для девяти.</p><div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>amounts = sales[&quot;total&quot;]
+with_large_order = pd.concat([amounts, pd.Series([5000])], ignore_index=True)
+for sample in [amounts, with_large_order]:
+    print(len(sample), f&quot;{sample.mean():.2f}&quot;, f&quot;{sample.median():.2f}&quot;)</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">8 787.50 725.00
+9 1255.56 750.00</pre><p>Один крупный заказ поднял среднее примерно на 468 ₸, а медиану на 25 ₸. Если нужно описать типичный чек, полезно показать медиану рядом с распределением. Для планирования выручки пригодятся общая сумма и число заказов.</p></details><div class="checkpoint"><p>Какой показатель изменится, если увеличить уже самый большой заказ с 5 000 до 8 000 ₸?</p><details><summary>Сверить рассуждение</summary><p>Среднее увеличится на 3 000 / 9 ≈ 333,33 ₸. Медиана останется 750 ₸, потому что средний по позиции заказ не поменялся.</p></details></div></section><section id="denominators"><h2>Показывайте, на скольких наблюдениях основана доля</h2><p>В отдельном примере пришли 5 посетителей утром и 40 вечером. Купили 2 человека утром и 8 вечером. По количеству покупок лидирует вечер, по доле покупок среди визитов утро.</p><p>Подпись 40% из 5 наблюдений и подпись 20% из 40 содержат больше информации, чем одни проценты. По такой маленькой выборке можно описать наблюдения, а для вывода о стабильном эффекте времени суток понадобятся данные за другие дни.</p><p>Посчитайте по отдельности число покупок, визитов и долю для каждого периода.</p><div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>visits = pd.DataFrame({
+    &quot;period&quot;: [&quot;Утро&quot;, &quot;Вечер&quot;],
+    &quot;purchases&quot;: [2, 8],
+    &quot;visits&quot;: [5, 40],
+})
+visits[&quot;share&quot;] = visits[&quot;purchases&quot;] / visits[&quot;visits&quot;]
+for row in visits.itertuples(index=False):
+    print(row.period, f&quot;{row.purchases}/{row.visits}&quot;, f&quot;{row.share:.0%}&quot;)
+print(f&quot;За день {visits[&#x27;purchases&#x27;].sum() / visits[&#x27;visits&#x27;].sum():.1%}&quot;)</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">Утро 2/5 40%
+Вечер 8/40 20%
+За день 22.2%</pre><p>Дневная доля 10 из 45, около 22,2%. Среднее 30% между утренней и вечерней долями отвечало бы на вопрос с равным весом периодов.</p></details><div class="checkpoint"><p>Как подписать два столбца по долям так, чтобы общая картина осталась понятной?</p><details><summary>Сверить рассуждение</summary><p>Укажите «Доля визитов с покупкой, %» на оси и добавьте подписи «2 из 5» и «8 из 40». В заголовке назовите день или период наблюдений.</p></details></div></section><section id="exercise"><h2>Попробуйте самостоятельно</h2><p>Сделайте два рисунка по кафе. Первый показывает число заказов по категориям, второй долю выручки. Подпишите период, единицу измерения и размер выборки. Для каждого рисунка напишите один вывод, который можно проверить по данным.</p><details><summary>Сверить результат</summary><p>У кофе четыре заказа из восьми, у чая и закусок по два. Кофе дал 4 000 из 6 300 ₸, около 63,5%. В обоих рисунках период 23–26 ноября и восемь заказов. Порядок категорий может совпасть, даже если у одинаковых по частоте категорий разные суммы.</p></details></section><section id="sources"><h2>Что читать дальше</h2><ul class="reading-list"><li><a href="https://clauswilke.com/dataviz/visualizing-amounts.html">Клаус Вильке, Visualizing Amounts</a><span>Сравните столбец с точкой и объясните, когда начало шкалы влияет на читаемую величину.</span></li><li><a href="https://clauswilke.com/dataviz/visualizing-proportions.html">Клаус Вильке, Visualizing Proportions</a><span>Сформулируйте, что в каждом примере считается целым и почему это нужно писать в подписи.</span></li></ul></section><nav class="pager" aria-label="Между занятиями"><a href="12-data-visualization.html?v=d7ef3ceec827">Повторить · Визуализация 1. Четыре основных графика</a><a href="index.html?v=d7ef3ceec827">К программе</a></nav></article></div></main>
+  <footer class="foot"><div class="wrap foot-inner">
+    <p><strong>Data Science</strong> · Assylkhan Geniyat</p>
+    <nav aria-label="Ресурсы курса"><a href="../lessons/index.html?v=d7ef3ceec827">Программа</a><a href="https://drive.google.com/drive/folders/1K83MMSPBBTlHrZSS0A0OPjuO8QI8KvS7">Google Диск</a><a href="https://github.com/kuromi1kow/braincode-data-science">GitHub</a><button class="theme-system" id="theme-system" type="button" aria-pressed="true">Тема как на устройстве</button></nav>
+  </div></footer>
+</body></html>

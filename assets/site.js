@@ -30,8 +30,9 @@ if (tools) {
     const heading = module.querySelector("h2").textContent;
     const lessons = [...module.querySelectorAll("[data-lesson]")].map(item => {
       const main = item.querySelector(".lesson-link");
-      const num = Number(main.querySelector(".number").textContent);
-      const metadata = normalize([heading, main.textContent, item.dataset.lesson, "лекция " + num, "занятие " + num].join(" "));
+      const num = item.dataset.lessonNumber;
+      const lecture = num ? "лекция " + Number(num) + " занятие " + Number(num) : "";
+      const metadata = normalize([heading, main.textContent, item.dataset.lesson, lecture].join(" "));
       const results = item.querySelector(".search-hits");
       const more = results.querySelector(".more-hits");
       const sections = [...results.querySelectorAll("li")].map(row => ({
@@ -80,7 +81,8 @@ if (tools) {
     for (const {module, lessons} of modules) {
       let matches = 0;
       for (const {item, filter} of lessons) {
-        const visible = (!selected || selected === module.id) && filter(terms);
+        const inSection = selected === "reading" ? !item.dataset.lessonNumber : !selected || selected === module.id;
+        const visible = inSection && filter(terms);
         item.hidden = !visible;
         if (visible) matches++;
       }
@@ -89,7 +91,7 @@ if (tools) {
     }
     for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.module === selected));
     reset.hidden = !field.value && !selected;
-    status.textContent = total ? "Занятий: " + total : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
+    status.textContent = total ? "Материалов: " + total : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
   }
   field.addEventListener("input", applyFilters);
   for (const button of filters) button.addEventListener("click", () => {

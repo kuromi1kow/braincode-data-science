@@ -117,7 +117,7 @@ button:disabled { opacity: .55; cursor: default; }
 .hero h1 span { color: var(--action); }
 .hero .intro { max-width: 37ch; }
 .hero-photo { display: block; width: 100%; height: auto; aspect-ratio: 1.48; object-fit: cover; border-radius: .75rem; }
-.home-resources { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); border-block: 1px solid var(--line); }
+.home-resources { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-block: 1px solid var(--line); }
 .home-resources a { padding: 1.4rem 2rem 1.5rem 0; text-decoration: none; color: var(--ink); }
 .home-resources a + a { border-left: 1px solid var(--line); padding-left: 2rem; }
 .home-resources strong { display: block; font: 550 clamp(1.2rem,2.4vw,1.65rem) var(--heading); margin-bottom: .35rem; }
@@ -160,6 +160,8 @@ button:disabled { opacity: .55; cursor: default; }
 .lesson-link:hover { background: var(--tint); }
 .lesson-list strong { font: 550 1.13rem var(--heading); }
 .number { color: var(--action); font-variant-numeric: tabular-nums; font-size: .91rem; }
+.reading-link strong { color: var(--action); }
+.reading-label { display: block; color: var(--muted); font-size: .875rem; }
 .blurb { display: block; margin-top: .23rem; color: var(--muted); font-size: .98rem; }
 #lessons { margin-bottom: 2.8rem; }
 .search-hits { margin: 0 0 1rem 3.25rem; padding-left: .8rem; border-inline-start: 2px solid var(--note-edge); }

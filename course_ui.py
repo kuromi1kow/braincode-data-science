@@ -83,7 +83,7 @@ def resume_link(course, catalog_path):
             '<strong>Продолжить чтение</strong><span></span></a>')
 
 
-def home(course):
+def home(course, reading):
     # Existing bookmarks may point to any of these fragments on the old landing page.
     anchors = ''.join(f'<span id="{key}" data-moved-to="{CATALOG}#{key}"></span>'
                       for key in ("lessons", "track-1", "track-2", "track-9"))
@@ -95,12 +95,13 @@ def home(course):
         <p class="intro">От первого вопроса к данным до отчёта с таблицами и графиками на Python. Разбирайте примеры и проверяйте свои решения в Google Colab.</p>
         <div class="actions">{anchors}{link(CATALOG, 'Открыть программу', 'btn primary')}
           {link(CATALOG + '#week-plan', 'К занятиям недели', 'btn') if course[-1].get('week') else ''}</div>
-        {resume_link(course, CATALOG)}
+        {resume_link([*course, *reading.values()], CATALOG)}
       </div>
       <img class="hero-photo" src="assets/study.jpg" width="1200" height="800"
            alt="Студент строит карандашом столбчатую диаграмму в тетради.">
     </section>
     <nav class="home-resources" aria-label="Ресурсы для учёбы">
+      <a href="{CATALOG}#track-9"><strong>Продолжения лекций</strong><span>Углублённое чтение по NumPy, pandas и визуализации.</span></a>
       <a href="books.html"><strong>Книжная полка</strong><span>Главы учебников и вопросы для вдумчивого чтения.</span></a>
       <a href="materials.html"><strong>Материалы группы</strong><span>Папки занятий, установка Python и дополнительные упражнения.</span></a>
     </nav>
@@ -113,10 +114,13 @@ def home(course):
     return page("Data Science для студентов", body, active="home")
 
 
-def catalog(course, sections_by_lesson):
+def catalog(course, sections_by_lesson, reading):
     groups = {}
     for number, topic in enumerate(course, start=1):
-        groups.setdefault(topic["module"], []).append((number, topic))
+        group = groups.setdefault(topic["module"], [])
+        group.append((number, topic))
+        if continuation := reading.get(topic["slug"]):
+            group.append((None, continuation))
 
     week_plan = ""
     if week := course[-1].get("week"):
@@ -129,7 +133,8 @@ def catalog(course, sections_by_lesson):
                      f'<div><h2 id="week-title">Занятия недели</h2><p>{e(week)}</p></div>'
                      + ''.join(week_links) + '</nav>')
 
-    filters = ['<button type="button" data-module="" aria-pressed="true">Все</button>']
+    filters = ['<button type="button" data-module="" aria-pressed="true">Все</button>',
+               '<button type="button" data-module="reading" aria-pressed="false">Самостоятельное чтение</button>']
     sections = []
     for module, entries in groups.items():
         anchor = f"track-{entries[0][0]}"
@@ -137,36 +142,43 @@ def catalog(course, sections_by_lesson):
         rows = []
         for number, topic in entries:
             filename = e(topic['slug']) + '.html'
+            title = topic.get('catalog_title', topic['title'])
+            lesson_number = f'{number:02}' if number is not None else ''
+            row_anchor = f' id="{e(topic["catalog_anchor"])}"' if topic.get('catalog_anchor') else ''
+            title_anchor = f' id="{e(topic["catalog_anchor"])}-heading"' if row_anchor else ''
+            row_kind = ' reading-link' if number is None else ''
+            reading_label = '<span class="reading-label">Самостоятельное чтение</span>' if number is None else ''
+            keywords = topic['keywords'] + ' ' + topic['title']
             matches = ''.join(
                 f'<li data-terms="{e(terms)}">{link(filename + "#" + anchor, label)}</li>'
                 for anchor, label, terms in sections_by_lesson[topic['slug']]
             )
             rows.append(f"""
-              <li data-lesson="{e(topic['keywords'])}"><a class="lesson-link" href="{filename}">
-                <span class="number">{number:02}</span>
-                <span><strong>{e(topic['title'])}</strong><span class="blurb">{e(topic['summary'])}</span></span>
+              <li{row_anchor} data-lesson="{e(keywords)}" data-lesson-number="{lesson_number}"><a class="lesson-link{row_kind}" href="{filename}">
+                <span class="number">{lesson_number}</span>
+                <span><strong{title_anchor}>{e(title)}</strong>{reading_label}<span class="blurb">{e(topic['summary'])}</span></span>
               </a><div class="search-hits" hidden><ul aria-label="Разделы занятия">{matches}</ul>
                 <button type="button" class="more-hits" aria-expanded="false" hidden></button></div></li>""")
         sections.append(f"""
           <section class="module" id="{anchor}" aria-labelledby="{anchor}-heading">
             <h2 id="{anchor}-heading">{e(module)}</h2>
-            <ol start="{entries[0][0]}" class="lesson-list">{''.join(rows)}</ol>
+            <ul class="lesson-list">{''.join(rows)}</ul>
           </section>""")
     body = f"""
       <header class="page-head">
         <p class="eyebrow">Курс Data Science</p>
         <h1>Программа занятий</h1>
-        <p class="intro">Начните с первого занятия или найдите нужный пример по теме, названию функции или номеру ячейки.</p>
+        <p class="intro">Занятия идут по порядку. После основы темы можно открыть продолжение для самостоятельного чтения или найти нужный пример через поиск.</p>
         {week_plan}
-        {resume_link(course, 'index.html')}
+        {resume_link([*course, *reading.values()], 'index.html')}
       </header>
       <div id="lessons">
         <div id="catalog-tools" class="catalog-tools" hidden>
-          <label class="search"><span>Поиск по лекциям и примерам</span>
+          <label class="search"><span>Поиск по программе</span>
             <input id="lesson-search" type="search" placeholder="drop_duplicates, B8, циклы"></label>
           <div class="filters" role="group" aria-label="Раздел программы">{''.join(filters)}</div>
         </div>
-        <div class="results-line"><p id="found" role="status">Занятий: {len(course)}</p>
+        <div class="results-line"><p id="found" role="status">Материалов: {len(course) + len(reading)}</p>
           <button type="button" id="reset-search" hidden>Сбросить фильтры</button></div>
 {''.join(sections)}
       </div>"""

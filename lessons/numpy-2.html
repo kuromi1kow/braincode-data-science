@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta id="dark-chrome" name="theme-color" content="#1b272b" media="screen and (prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Считаем выручку по дням и товарам, разбираем broadcasting, проверяем копии и выбираем знаменатель при пропусках.">
+  <title>NumPy 2. Формы, память и пропуски · Tech Orda / BrainCode</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../assets/style.css?v=2779c4df7c55">
+  <link id="dark-palette" rel="stylesheet" href="../assets/dark.css?v=161d72ccf070" media="screen and (prefers-color-scheme: dark)">
+  <noscript><style>.theme-toggle, .theme-system { display: none; }</style></noscript>
+  <script src="../assets/theme.js?v=c96073bb852b"></script>
+  <script src="../assets/site.js?v=0bbef243b0df" defer></script>
+</head>
+<body data-page="lesson">
+  <a class="skip" href="#content">К содержанию</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../index.html?v=d7ef3ceec827"><strong>BrainCode</strong><span class="partners">Astana Hub · Tech Orda</span></a>
+    <nav aria-label="Навигация курса"><a href="../index.html?v=d7ef3ceec827">Главная</a><a href="../lessons/index.html?v=d7ef3ceec827" aria-current="location">Программа</a><a href="../books.html?v=d7ef3ceec827">Книги</a><a href="../materials.html?v=d7ef3ceec827">Материалы</a></nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" title="Переключить тему">
+      <span aria-hidden="true" class="theme-moon">☾</span><span aria-hidden="true" class="theme-sun">☀︎</span>
+    </button>
+  </div></header>
+  <main id="content" class="wrap" tabindex="-1"><header class="lesson-head"><div class="eyebrow"><a href="index.html?v=d7ef3ceec827">Программа</a> &nbsp;/&nbsp; Самостоятельное чтение</div><h1>NumPy 2. Формы, память и пропуски</h1><p class="intro">Считаем выручку по дням и товарам, разбираем broadcasting, проверяем копии и выбираем знаменатель при пропусках.</p><div class="actions"><a href="#axes" class="btn primary">Начать читать</a><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/numpy-2.ipynb" class="btn">Открыть в Colab</a><a href="../notebooks/numpy-2.ipynb" class="btn" download>Скачать блокнот</a></div></header><div class="layout"><aside class="rail"><details class="section-menu" open>
+      <summary>Содержание<span class="current-section" aria-hidden="true"></span></summary>
+      <nav aria-label="Содержание страницы"><a href="#axes">Сначала подпишите оси массива</a><a href="#broadcasting">Цена на товар и скидка на день имеют разные формы</a><a href="#views">Какие изменения попадут обратно в исходный массив</a><a href="#missing">При пропуске сначала посчитайте наблюдения</a><a href="#exercise">Самопроверка</a><a href="#sources">Что читать дальше</a></nav>
+<div class="reader-tools" hidden>
+        <span class="smallcap">Размер текста</span>
+        <div class="type-buttons">
+          <button id="normal-type" aria-pressed="true" type="button">Обычный</button>
+          <button id="large-type" aria-pressed="false" type="button">Крупный</button>
+        </div>
+      </div></details></aside><article class="reading"><p>В NumPy 1 мы перемножали два массива одинакового размера. Теперь та же задача занимает несколько дней: строка означает день, столбец означает товар. Сначала вычислим выручку, затем проверим, как форма массивов, общая память и пропуски влияют на результат.</p><p class="transition-back"><a href="09-numpy.html?v=d7ef3ceec827">Повторить · NumPy 1. Массивы, индексы и оси</a></p><p>Запускайте ячейки сверху вниз. В следующих примерах используются данные из предыдущих.</p><div class="inside-toc subsection-index"><p class="smallcap">Главы для чтения</p><ol><li><a href="#axes">Сначала подпишите оси массива</a></li><li><a href="#broadcasting">Цена на товар и скидка на день имеют разные формы</a></li><li><a href="#views">Какие изменения попадут обратно в исходный массив</a></li><li><a href="#missing">При пропуске сначала посчитайте наблюдения</a></li></ol></div><section id="axes"><h2>Сначала подпишите оси массива</h2><p>В массиве <code>qty</code> три строки для трёх дней и два столбца для кофе и чая. Форма <code>(3, 2)</code> отвечает на вопрос о размере, а смысл осей задаёт человек. Запишите соответствие между позициями и товарами до того, как начнёте считать.</p><p>При <code>sum(axis=0)</code> исчезает ось дней. Значения трёх дней складываются по каждому товару, поэтому остаются два итога. При <code>sum(axis=1)</code> исчезает ось товаров. Остаются три дневных итога.</p><p>Посчитайте выручку первой строки вручную. Затем предскажите форму обоих результатов.</p><div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>import numpy as np
+
+qty = np.array([[2, 1], [4, 2], [0, 3]])
+price = np.array([500, 350])
+revenue = qty * price
+print(revenue[0].tolist())
+print(revenue.sum(axis=0).tolist())
+print(revenue.sum(axis=1).tolist())</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">[1000, 350]
+[3000, 2100]
+[1350, 2700, 1050]</pre><p>Кофе дал 3 000 ₸, чай 2 100 ₸. По другой оси получаются 1 350, 2 700 и 1 050 ₸. Если сложить любой из этих наборов итогов, получится 5 100 ₸.</p></details><div class="checkpoint"><p>У какой операции выход будет формы (3, 1), если добавить keepdims=True?</p><details><summary>Сверить рассуждение</summary><p>У <code>revenue.sum(axis=1, keepdims=True)</code>. Ось товаров сохранится с длиной 1, поэтому можно делить исходную таблицу на дневные итоги по строкам.</p></details></div></section><section id="broadcasting"><h2>Цена на товар и скидка на день имеют разные формы</h2><p>В предыдущем умножении справа стояли две цены. NumPy сравнивает размеры справа налево. Последние размеры у <code>(3, 2)</code> и <code>(2,)</code> совпали, поэтому на каждую строку пришлась одна и та же пара цен.</p><p>Для скидок есть три значения, по одному на день. Вектор формы <code>(3,)</code> сравнивается с последней осью длины 2 и даёт ошибку. Выражение <code>discount[:, None]</code> добавляет ось длины 1: получается столбец <code>(3, 1)</code>. Его значение в каждой строке применяется к обоим товарам.</p><p>На втором дне примените скидку 10% к 2 700 ₸. Проверьте, какое число должно получиться.</p><div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>discount = np.array([0, 10, 20])
+factors = 100 - discount[:, None]
+net = (revenue * factors) // 100
+print(factors.shape, net.shape)
+print(net.sum(axis=1).tolist())
+print(net.sum())</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">(3, 1) (3, 2)
+[1350, 2430, 840]
+4620</pre><p>Скидка применяется до суммирования. Здесь цены после скидки целые. В задаче с дробными суммами нужно заранее определить правило округления и валютную единицу.</p></details><div class="checkpoint"><p>Если массив случайно стал квадратным (3, 3), почему умножение на вектор (3,) может выполниться и всё равно дать неверный отчёт?</p><details><summary>Сверить рассуждение</summary><p>Правило сопоставит вектор последней оси. Скидки разойдутся по товарам, хотя должны расходиться по дням. Проверяйте смысл формы, даже когда Python отработал без ошибки.</p></details></div></section><section id="views"><h2>Какие изменения попадут обратно в исходный массив</h2><p>Для пробного сценария исправим количество кофе. Обычный срез <code>qty[:, :1]</code> создаёт представление, которое обращается к тем же данным. Запись через него может изменить исходник и затронуть дальнейшие расчёты.</p><p>Для отдельного сценария используйте <code>copy()</code>. Выбор по списку индексов, например <code>qty[[0, 2]]</code>, возвращает копию. Важно отличать получение массива от записи прямо в исходный массив через индекс.</p><p>Меняем два значения и проверяем память через shares_memory. Учебную таблицу qty оставляем как исходник для самопроверки.</p><div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>baseline = qty.copy()
+view = baseline[:, :1]
+scenario = view.copy()
+view[0, 0] = 9
+scenario[1, 0] = 7
+print(np.shares_memory(view, baseline))
+print(np.shares_memory(scenario, baseline))
+print(baseline[:, 0].tolist())
+print(scenario[:, 0].tolist())</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">True
+False
+[9, 4, 0]
+[2, 7, 0]</pre><p>В исходном для сценария массиве первое количество стало 9. Сценарий был скопирован до этой записи, поэтому он сохранил первое значение 2 и получил собственное второе значение 7.</p></details><div class="checkpoint"><p>Что выведет np.shares_memory(baseline, baseline[[0, 2]])?</p><details><summary>Сверить рассуждение</summary><p><code>False</code>. Выбор списка строк использует продвинутую индексацию и создаёт отдельный массив.</p></details></div></section><section id="missing"><h2>При пропуске сначала посчитайте наблюдения</h2><p>В одном дне количество чая неизвестно. Это <code>np.nan</code>. Известное количество 0 остаётся числом и участвует в среднем. Заполнение пропуска нулём добавило бы искусственное наблюдение и изменило знаменатель.</p><p>Выведем сумму и число известных значений по каждому товару. Если наблюдений нет совсем, сумма с пропуском NaN может дать 0. Для среднего в этой ситуации оставим NaN, пока не появятся данные.</p><p>Кофе известен за три дня, чай за два. Посмотрите на знаменатель рядом с результатом.</p><div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>observed = np.array([[2, np.nan], [0, 3], [4, 1]])
+count = (~np.isnan(observed)).sum(axis=0)
+total = np.nansum(observed, axis=0)
+average = np.divide(
+    total, count, out=np.full(count.shape, np.nan), where=count &gt; 0
+)
+print(count.tolist())
+print(total.tolist())
+print(average.tolist())</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">[3, 2]
+[6.0, 4.0]
+[2.0, 2.0]</pre><p>Среднее у обоих товаров равно 2, но опирается на разное число наблюдений. Для отчёта храните значение и число наблюдений рядом.</p></details><div class="checkpoint"><p>Как изменится среднее чая, если заменить пропуск нулём?</p><details><summary>Сверить рассуждение</summary><p>Сумма останется равной 4, а знаменатель вырастет с 2 до 3. Получится около 1,33 вместо 2.</p></details></div></section><section id="exercise"><h2>Попробуйте самостоятельно</h2><p>Замените скидку второго дня на 25%. Не меняйте цены и количество. Посчитайте новые дневные итоги, выручку по товарам и общий итог по обеим осям. Объясните, почему менять нужно столбец скидок, а не вектор цен.</p><details><summary>Сверить результат</summary><p>Итоги по дням равны 1 350, 2 025 и 840 ₸. Кофе приносит 2 500 ₸, чай 1 715 ₸. Общий итог 4 215 ₸. Скидка относится ко всем товарам одного дня, поэтому у неё форма (3, 1).</p></details></section><section id="sources"><h2>Что читать дальше</h2><ul class="reading-list"><li><a href="https://numpy.org/doc/stable/user/basics.broadcasting.html">Руководство NumPy о broadcasting</a><span>Сравните формы (3, 2), (2,) и (3, 1) по правилу правых осей.</span></li><li><a href="https://numpy.org/doc/stable/user/basics.copies.html">Руководство NumPy о копиях и представлениях</a><span>Сопоставьте обычный срез, выбор списка индексов и copy().</span></li></ul></section><nav class="pager" aria-label="Между занятиями"><a href="09-numpy.html?v=d7ef3ceec827">Повторить · NumPy 1. Массивы, индексы и оси</a><a href="index.html?v=d7ef3ceec827">К программе</a></nav></article></div></main>
+  <footer class="foot"><div class="wrap foot-inner">
+    <p><strong>Data Science</strong> · Assylkhan Geniyat</p>
+    <nav aria-label="Ресурсы курса"><a href="../lessons/index.html?v=d7ef3ceec827">Программа</a><a href="https://drive.google.com/drive/folders/1K83MMSPBBTlHrZSS0A0OPjuO8QI8KvS7">Google Диск</a><a href="https://github.com/kuromi1kow/braincode-data-science">GitHub</a><button class="theme-system" id="theme-system" type="button" aria-pressed="true">Тема как на устройстве</button></nav>
+  </div></footer>
+</body></html>
