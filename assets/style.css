@@ -37,8 +37,8 @@ a:hover { text-decoration-thickness: .12em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 input, button, select { font: inherit; }
-h1, h2, h3, p, figure { margin: 0; }
-h1, h2, h3 { font-family: var(--heading); font-weight: 550; line-height: 1.17; text-wrap: balance; }
+h1, h2, h3, h4, p, figure { margin: 0; }
+h1, h2, h3, h4 { font-family: var(--heading); font-weight: 550; line-height: 1.17; text-wrap: balance; }
 h1 { font-size: clamp(2.3rem, 5.4vw, 4.4rem); letter-spacing: -.055em; }
 h2 { font-size: clamp(1.6rem, 3vw, 2.35rem); letter-spacing: -.038em; }
 h3 { font-size: 1.23rem; letter-spacing: -.02em; }
@@ -184,9 +184,11 @@ button:disabled { opacity: .55; cursor: default; }
 .reading section { padding-bottom: 2rem; margin-bottom: 2rem; border-bottom: 1px solid var(--line); }
 .reading h2 { margin: 0 0 1.05rem; font-size: clamp(1.55rem, 3vw, 2.08rem); }
 .reading h3 { margin: 1.6rem 0 .65rem; }
+.reading h4 { margin: 1.2rem 0 .6rem; font-size: 1.075rem; }
 .share-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .35rem; margin-bottom: 1.05rem; }
 .share-heading:has(> h3) { margin-block: 1.6rem .65rem; }
-.reading .share-heading > :is(h2, h3) { margin: 0; min-width: 0; }
+.share-heading:has(> h4) { margin-block: 1.2rem .6rem; }
+.reading .share-heading > :is(h2, h3, h4) { margin: 0; min-width: 0; }
 .share-section {
   flex: 0 0 44px; width: 44px; height: 44px; margin-block: -.3rem;
   padding: 0; background: transparent; border-color: transparent; color: var(--muted);
@@ -226,6 +228,15 @@ button:disabled { opacity: .55; cursor: default; }
 .exercise li::marker { color: var(--action); font-weight: 650; }
 .inside-toc, .notes, .checkpoint { background: var(--tint); border-left: 3px solid var(--note-edge); padding: .9rem 1.15rem; margin: 1rem 0; }
 .reading .inside-toc { padding-left: 2.2rem; }
+.reading .subsection-index { padding: .8rem 1rem; }
+.subsection-index ol { margin: .25rem 0 0; }
+.subsection-index li { margin: 0; }
+.subsection-index a { display: inline-block; padding-block: .3rem; }
+.section-lead { border-inline-start: 3px solid var(--note-edge); padding-inline-start: .8rem; margin-bottom: 1rem; }
+.lecture-slide-range { margin-top: 1rem; }
+.worked-series { margin-block: 1.65rem 1.25rem; padding: clamp(.85rem, 2.3vw, 1.35rem); border: 1px solid var(--field-border); border-radius: .6rem; background: var(--surface); }
+.worked-series > h3, .worked-series > .share-heading:first-child { margin-top: 0; }
+.worked-example { margin-top: 1.4rem; padding-top: .4rem; border-top: 1px solid var(--line); }
 .checkpoint { background: var(--check-bg); border-color: var(--check-edge); }
 .book-excerpt { border-inline-start: 3px solid var(--excerpt-edge); background: var(--excerpt-bg); padding: 1rem 1.3rem; }
 .book-excerpt h3 { margin-top: .5rem; }

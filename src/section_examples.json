@@ -1,0 +1,125 @@
+{
+  "10-pandas": {
+    "code": [
+      {
+        "id": "orders-load",
+        "title": "Загрузить CSV и сохранить номер заказа",
+        "lead": "Начните с файла orders.csv. Номер 001 служит идентификатором. Прочитаем его как строку, чтобы pandas сохранил нули.",
+        "code": "import pandas as pd\n\norders = pd.read_csv(\"orders.csv\", dtype={\"order_id\": \"string\"})\nprint(orders.shape)\nprint(orders.loc[0, \"order_id\"])",
+        "output": "(10, 7)\n001",
+        "explain": "Десять строк описывают записи из выгрузки. Среди них есть отмена, возврат и повтор. Следующий шаг определяет, какие строки относятся к оплаченным заказам."
+      },
+      {
+        "id": "orders-filter",
+        "title": "Выбрать оплаченные строки и убрать точный повтор",
+        "lead": "Проверяем статус в каждой строке и передаём полученную маску в `loc`. Затем убираем повтор, совпавший по всем столбцам.",
+        "code": "paid = orders.loc[orders[\"status\"].eq(\"оплачен\")]\nrepeat_ids = paid.loc[paid.duplicated(), \"order_id\"]\nunique_paid = paid.drop_duplicates().copy()\nprint(len(paid), len(unique_paid))\nprint(repeat_ids.tolist())",
+        "output": "8 7\n['005']",
+        "explain": "Фильтр оставил восемь записей. Заказ 005 встретился дважды в одинаковых строках, поэтому после удаления повтора осталось семь. Если один ID встречается с разными данными, такую пару придётся проверять отдельно."
+      },
+      {
+        "id": "orders-prices",
+        "title": "Получить числовые цены и выделить строки на проверку",
+        "lead": "Для умножения нужна числовая цена. Применим `to_numeric` к копии значений и сохраним оригинальный столбец, чтобы потом объяснить каждое исключение.",
+        "code": "price_numeric = pd.to_numeric(unique_paid[\"price_kzt\"], errors=\"coerce\")\nneeds_review = unique_paid.loc[price_numeric.isna(), [\"order_id\", \"price_kzt\"]]\nprint(needs_review.fillna(\"пусто\").values.tolist())",
+        "output": "[['006', 'уточнить'], ['008', 'пусто']]",
+        "explain": "Из семи оплаченных заказов два требуют уточнения. У 006 в цене текст, у 008 поле пустое. Текст «пусто» подставляем только для вывода. Суммы для этих строк пока неизвестны."
+      },
+      {
+        "id": "orders-revenue",
+        "title": "Посчитать выручку для каждой проверенной строки",
+        "lead": "Берём строки с известной ценой и умножаем количество на цену той же строки. У учебных цен целые значения в тенге.",
+        "code": "known = unique_paid.loc[price_numeric.notna()].copy()\nknown[\"revenue_kzt\"] = (known[\"qty\"] * price_numeric.loc[known.index]).astype(int)\nprint(known[[\"order_id\", \"revenue_kzt\"]].values.tolist())",
+        "output": "[['001', 1000], ['002', 8000], ['004', 2000], ['005', 1000], ['007', 700]]",
+        "explain": "Заказ 001 даёт 2 × 500 = 1 000 ₸. Получилось пять сумм. Только теперь можно складывать их по городу."
+      },
+      {
+        "id": "orders-report",
+        "title": "Сверить отчёт по городам с исходным итогом",
+        "lead": "`groupby` собирает строки по городу. Посчитаем отдельно количество проверенных заказов и их выручку.",
+        "code": "groups = known.groupby(\"city\")\ncounts = groups.size()\nrevenue = groups[\"revenue_kzt\"].sum()\nfor city, total in revenue.items():\n    print(city, counts[city], total)\n\nrow_total = known[\"revenue_kzt\"].sum()\ncovered_orders = counts.sum() + len(needs_review)\nassert revenue.sum() == row_total\nassert covered_orders == len(unique_paid)\nprint(\"Итого\", revenue.sum())",
+        "output": "Алматы 2 1700\nАстана 2 9000\nШымкент 1 2000\nИтого 12700",
+        "explain": "По городу считаем только строки с известной ценой. В сумме это пять заказов и 12 700 ₸. Два заказа всё ещё в списке на проверку, поэтому 5 + 2 = 7 оплаченных заказов после удаления повтора."
+      }
+    ]
+  },
+  "11-data-cleaning": {
+    "duplicates": [
+      {
+        "id": "check-id-conflict",
+        "title": "Один номер заказа с разным количеством",
+        "lead": "Возьмём отдельный пример из трёх строк. У C03 меняется количество, а у C04 совпадает только количество. Сравним проверку всей строки с проверкой по ключу.",
+        "code": "import pandas as pd\n\nsample = pd.DataFrame({\"id\": [\"C03\", \"C03\", \"C04\"], \"qty\": [3, 4, 3]})\nprint(sample.duplicated().sum())\nsame_id = sample.duplicated(subset=[\"id\"], keep=False)\nprint(sample.loc[same_id, [\"id\", \"qty\"]].values.tolist())",
+        "output": "0\n[['C03', 3], ['C03', 4]]",
+        "explain": "Точных повторов нет, но у C03 две разные записи. `keep=False` помечает обе конфликтующие строки. До уточнения нельзя выбрать количество только по порядку строк."
+      }
+    ],
+    "types": [
+      {
+        "id": "audit-qty-reasons",
+        "title": "Сохранить две разные причины после to_numeric",
+        "lead": "В блокноте выполните ячейку A0, которая готовит cafe_dirty.csv. Снимем две маски: была ли ячейка пустой в CSV и стала ли пустой только после преобразования.",
+        "code": "import pandas as pd\n\nraw = pd.read_csv(\"cafe_dirty.csv\")\nqty_text = raw[\"qty\"]\nqty_number = pd.to_numeric(qty_text, errors=\"coerce\")\nmissing = qty_text.isna()\ninvalid = qty_text.notna() & qty_number.isna()\nprint(\"Пусто\", raw.loc[missing, \"id\"].tolist())\nprint(\"Нечисловое значение\", raw.loc[invalid, \"id\"].tolist())",
+        "output": "Пусто ['C09']\nНечисловое значение ['C10']",
+        "explain": "У C09 количество отсутствовало сразу, а у C10 оно было записано словом. После преобразования в обоих случаях количество неизвестно. Чтобы различить причины, сравниваем числовой столбец с исходным."
+      }
+    ]
+  },
+  "12-data-visualization": {
+    "bars": [
+      {
+        "id": "bars-sum-vs-count",
+        "title": "Сравнить выручку с числом заказов",
+        "lead": "Используйте cafe_clean.csv. В Colab его создаёт ячейка B0. Посчитаем две величины по одним категориям и посмотрим, что должно стоять на вертикальной оси.",
+        "code": "import pandas as pd\n\nsales = pd.read_csv(\"cafe_clean.csv\")\ngroups = sales.groupby(\"category\")\norders = groups.size()\nrevenue = groups[\"total\"].sum()\nfor category in revenue.sort_values(ascending=False).index:\n    print(category, orders[category], revenue[category])",
+        "output": "coffee 4 4000\nsnack 2 1250\ntea 2 1050",
+        "explain": "У чая и закусок по два заказа, а выручка составляет 1 050 и 1 250 ₸ соответственно. Для вопроса о деньгах используем `sum` и подпись «Выручка, ₸». На графике количества столбцы чая и закусок будут одной высоты, а ось получит подпись «Заказы, шт.»."
+      }
+    ],
+    "line": [
+      {
+        "id": "line-calendar-gap",
+        "title": "Добавить дату, для которой нет данных",
+        "lead": "Хотим показать дни с 23 по 27 ноября. В выгрузке последняя дата 26 ноября. Создадим календарь и сопоставим ему дневные суммы.",
+        "code": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nsales = pd.read_csv(\n    \"cafe_clean.csv\", parse_dates=[\"date\"]\n)\ndaily = sales.groupby(\"date\")[\"total\"].sum()\ndaily = daily.sort_index()\ncalendar = pd.date_range(\n    \"2026-11-23\", \"2026-11-27\", freq=\"D\"\n)\nby_date = daily.reindex(calendar)\nlabels = by_date.index.strftime(\"%d.%m\")\nprint(labels.tolist())\nprint(by_date.tolist())\n\nfig, ax = plt.subplots(figsize=(7, 4))\nax.plot(labels, by_date.to_numpy(), marker=\"o\")\nax.set_xticks(range(len(labels)), labels)\nax.set(xlabel=\"Дата\", ylabel=\"Выручка, ₸\")\nfig.tight_layout()\nplt.show()",
+        "output": "['23.11', '24.11', '25.11', '26.11', '27.11']\n[1350.0, 1250.0, 2200.0, 1500.0, nan]",
+        "figure": {
+          "path": "assets/lectures/cafe-calendar-gap.png",
+          "alt": "На оси пять дат с 23 по 27 ноября. Линия соединяет четыре известные суммы и заканчивается 26 ноября.",
+          "caption": "27 ноября есть на оси времени, а точки для этого дня нет."
+        },
+        "explain": "После `reindex` в календаре появился 27 ноября. Для него `nan`, поэтому точка отсутствует. Подставлять ноль можно после проверки, что выгрузка за этот день полная, а заказов действительно не было."
+      }
+    ],
+    "histogram": [
+      {
+        "id": "histogram-change-bins",
+        "title": "Сравнить узкие и широкие интервалы",
+        "lead": "Оставим те же восемь чеков и поменяем только ширину интервала. До запуска решите, к какой колонке попадёт заказ ровно на 1 000 ₸.",
+        "code": "import numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\namounts = pd.read_csv(\"cafe_clean.csv\")[\"total\"]\nfine_edges = [0, 500, 1000, 1500, 2000]\nwide_edges = [0, 1000, 2000]\nfine, _ = np.histogram(amounts, bins=fine_edges)\nwide, _ = np.histogram(amounts, bins=wide_edges)\nprint(fine.tolist())\nprint(wide.tolist())\nprint(fine.sum(), wide.sum())\n\nfig, (left, right) = plt.subplots(1, 2, figsize=(7, 4), sharey=True)\nleft.hist(amounts, bins=fine_edges, edgecolor=\"white\")\nright.hist(amounts, bins=wide_edges, edgecolor=\"white\")\nleft.set(title=\"Интервал 500 ₸\", ylabel=\"Заказы, шт.\", xlim=(0, 2000))\nright.set(title=\"Интервал 1 000 ₸\", xlim=(0, 2000))\nfig.supxlabel(\"Сумма заказа, ₸\")\nfig.tight_layout()\nplt.show()",
+        "output": "[1, 4, 2, 1]\n[5, 3]\n8 8",
+        "figure": {
+          "path": "assets/lectures/cafe-bin-widths.png",
+          "alt": "Две гистограммы на одинаковой шкале. Слева четыре столбца высотой 1, 4, 2 и 1. Справа два столбца высотой 5 и 3.",
+          "caption": "Ширина интервала меняет вид распределения. Число заказов в каждом графике равно восьми."
+        },
+        "explain": "В обоих вариантах 1 000 ₸ попадает в интервал, который начинается с 1 000. При укрупнении объединяются соседние столбцы. Форма меняется, но в обоих графиках по-прежнему восемь наблюдений."
+      }
+    ],
+    "scatter": [
+      {
+        "id": "scatter-overlap",
+        "title": "Найти заказы, которые оказались в одной точке",
+        "lead": "На диаграмме одна координата задаётся парой `(qty, total)`. Найдём пары, которые встретились дважды, и покажем их большим маркером.",
+        "code": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nsales = pd.read_csv(\"cafe_clean.csv\")\npairs = sales.groupby([\"qty\", \"total\"]).size().reset_index(name=\"orders\")\nprint(len(sales), len(pairs))\nprint(pairs.loc[pairs[\"orders\"].gt(1)].values.tolist())\n\nfig, ax = plt.subplots(figsize=(7, 4))\nax.scatter(pairs[\"qty\"], pairs[\"total\"], s=45 * pairs[\"orders\"])\nax.set(xlabel=\"Количество, шт.\", ylabel=\"Сумма заказа, ₸\", xticks=[1, 2, 3])\nfig.tight_layout()\nplt.show()",
+        "output": "8 7\n[[2, 1000, 2]]",
+        "figure": {
+          "path": "assets/lectures/cafe-overlapping-orders.png",
+          "alt": "Семь точек. Самый крупный маркер расположен на пересечении количества 2 и суммы 1 000 тенге.",
+          "caption": "Крупный маркер при количестве 2 и сумме 1 000 ₸ обозначает два заказа."
+        },
+        "explain": "Два заказа по две позиции и 1 000 ₸ оказались в одних координатах. Поэтому восемь заказов дают семь видимых мест. Площадь маркера здесь пропорциональна числу заказов в этом месте."
+      }
+    ]
+  }
+}

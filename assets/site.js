@@ -250,7 +250,7 @@ function addSectionLinks(points) {
   let clearFeedback;
 
   for (const point of points) {
-    const heading = point.matches("h3") ? point : point.querySelector("h2, h3");
+    const heading = point.matches("h3, h4") ? point : point.querySelector("h2, h3, h4");
     if (!heading) continue;
     const row = document.createElement("div");
     row.className = "share-heading";
@@ -288,7 +288,7 @@ function addSectionLinks(points) {
 if (chapterNav.length) {
   const article = document.querySelector(".reading");
   const points = document.body.dataset.page === "lesson"
-    ? [...article.querySelectorAll("section[id], .unit[id], h3[id]")] : [];
+    ? [...article.querySelectorAll("section[id], .unit[id], h3[id], h4[id]")] : [];
   if (points.length) addSectionLinks(points);
   const slug = location.pathname.split("/").pop().replace(/\.html$/, "");
   const title = document.querySelector("h1").textContent;
@@ -317,7 +317,7 @@ if (chapterNav.length) {
     }
     if (point && point !== lastPoint) {
       lastPoint = point;
-      const section = (point.querySelector("h2, h3") || point).textContent;
+      const section = (point.querySelector("h2, h3, h4") || point).textContent;
       try { localStorage.setItem(placeKey, JSON.stringify({slug, title, anchor: point.id, section})); } catch {}
     }
   }
