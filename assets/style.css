@@ -241,6 +241,9 @@ details[open] > summary { margin-bottom: .5rem; }
 .scroll-table th { background: var(--panel); }
 .pager { display: flex; flex-wrap: wrap; gap: .7rem 1.3rem; justify-content: space-between; }
 .pager a { padding-block: .3rem; font-weight: 550; }
+.transition-back { margin-top: .4rem; font-size: .95rem; }
+.transition-back a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.transition-data { color: var(--muted); font-size: .95rem; }
 .more-link { margin-top: .75rem; }
 
 /* Code and interactive examples */

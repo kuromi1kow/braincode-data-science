@@ -16,6 +16,7 @@ def read(name):
 course, cases, walks, books, primers = map(read, ("course","cases","walkthroughs","books","primers"))
 folders, resources, deep = map(read, ("folders", "resources", "chapters"))
 labs, excerpts = map(read, ("labs", "excerpts"))
+transitions = read("transitions")
 def prose(text):
     return re.sub(r'`([^`]+)`',r'<code>\1</code>', e(text))
 def p(text):
@@ -35,8 +36,35 @@ def section(anchor,title,body):
 
 def lesson_pager(i):
     previous = link(course[i-1]['slug']+'.html','Назад · '+course[i-1]['title']) if i else link('index.html','К программе')
-    following = link(course[i+1]['slug']+'.html','Далее · '+course[i+1]['title']) if i+1<len(course) else link('index.html','Вернуться к программе')
+    following = link('index.html', 'Вернуться к программе')
+    if i + 1 < len(course):
+        topic = course[i + 1]
+        path = topic['slug'] + '.html'
+        if topic['slug'] in transitions:
+            path += '#transition'
+        following = link(path, 'Далее · ' + topic['title'])
     return '<nav class="pager" aria-label="Между занятиями">'+previous+following+'</nav>'
+
+
+def transition_section(i):
+    transition = transitions.get(course[i]['slug'])
+    if not transition:
+        return ''
+
+    previous = course[i-1]['slug'] + '.html#' + transition['previous_anchor']
+    body = p(transition['recap'])
+    body += '<p class="transition-back">' + link(previous, transition['previous_label']) + '</p>'
+    body += p(transition['step'])
+    if dataset := transition.get('dataset'):
+        body += ('<p class="transition-data">В Colab сначала выполните первую ячейку с кодом в блокноте лекции. '
+                 'Для локального запуска положите CSV рядом с блокнотом. ' +
+                 link('../data/' + dataset, 'Скачать ' + dataset, download=True) + '</p>')
+    body += code(transition['code'])
+    body += reveal('Сверить вывод примера', '<pre class="out">' + e(transition['output']) + '</pre>')
+    body += ('<div class="checkpoint">' + p(transition['question']) +
+             reveal('Сверить рассуждение', p(transition['answer'])) + '</div>')
+    return section('transition', transition['title'], body)
+
 
 def simulator(i):
     if i==2:
@@ -76,13 +104,16 @@ def lesson(i,t):
         homework_link = link('#homework', 'К домашней работе', 'btn')
     body='<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')+f' &nbsp;/&nbsp; Занятие {num:02}</div><h1>'+e(t['title'])+'</h1><p class="intro">'+e(t['summary'])+'</p><div class="actions">'+link(COLAB+t['notebook'],'Открыть в Colab','btn primary')+link('#practice','К практике','btn')+homework_link+'</div></header>'
     titles=[('start','С чего начать'),('book-text','Из книги'),('case','Разбор задачи'),('deeper','Подробный разбор'),('code','Код по шагам'),('workshop','Лаборатория'),('practice','Практика и ДЗ'),('quiz','Самопроверка'),('reading','Что почитать')]
+    bridge = transition_section(i)
+    if bridge:
+        titles.insert(0, ('transition', 'Переход к теме'))
     if assignment:
         titles.insert(-2, ('numpy-homework', 'ДЗ · 100 упражнений'))
     nav = section_menu(titles, reader=True)
     start=p(t['why'])+'<h3>'+e(primer[0])+'</h3>'+p(primer[1])+p(primer[2])+'<dl>'+''.join('<dt class="term">'+e(primer[j])+'</dt><dd>'+prose(primer[j+1])+'</dd>' for j in (3,5,7))+'</dl>'+setup(i)
     if t.get('dataset'):
         start += dataset_details(t['dataset'])
-    body+='<div class="layout">'+nav+'<article class="reading">'+section('start','С чего начать',start)
+    body+='<div class="layout">'+nav+'<article class="reading">'+bridge+section('start','С чего начать',start)
     body+=section('book-text','Читаем фрагмент книги',book_text(excerpts[str(num)]))
     body+=section('case',case['title'],''.join(p(x) for x in case['paragraphs'])+'<div class="notes"><strong>Проверьте рассуждение</strong>'+p(case['challenge'])+reveal('Сверить ответ',p(case['answer']))+'</div>')
     parts=deep[str(num)]
@@ -183,6 +214,9 @@ def search_targets(i, topic):
     def identifiers(source):
         return ' '.join(dict.fromkeys(re.findall(r'[A-Za-z_][A-Za-z0-9_.]*', source)))
 
+    if transition := transitions.get(topic['slug']):
+        yield 'transition', transition['title'], 'переход к теме повторение ' + transition['previous_label']
+
     if 'reader' in topic:
         guide = read(topic['reader'])
         examples = notebook_examples(topic['notebook'])
@@ -226,23 +260,25 @@ def prepared_lesson(i, topic):
     handouts = '../handouts/'+topic['slug']+'/'
     examples = notebook_examples(topic['notebook'])
 
-    nav = []
+    bridge = transition_section(i)
+    nav = [('transition', 'Переход к теме')] if bridge else []
     for chapter in chapters:
         nav.append((chapter['anchor'], chapter['title']))
         if explorer and chapter['anchor'] == explorer['after']:
             nav.append((explorer['anchor'], explorer['title']))
     nav += [('book-text','Из книг'),('practice','Практика и файлы'),('homework','Домашняя работа')]
     first = chapters[0]['anchor']
+    opening = 'transition' if bridge else first
     title = e(topic['title'])
     header = ('<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')+
               f' &nbsp;/&nbsp; Занятие {i+1:02} · {e(topic["week"])}</div><h1>{title}</h1>'+
               '<p class="intro">'+e(topic['summary'])+'</p>'+
-              '<div class="actions">'+link('#'+first,'Читать разбор','btn primary')+
+              '<div class="actions">'+link('#'+opening,'Начать лекцию','btn primary')+
               link(COLAB+topic['notebook'],'Открыть в Colab','btn')+link(topic['presentation_url'],'Открыть слайды','btn')+'</div>'+
               '<nav class="lesson-shortcuts" aria-label="Материалы лекции">'+
               (link('#'+explorer['anchor'],'Практика на странице') if explorer else '')+
               link('#book-text','Из книг')+link('#homework','Домашняя работа')+'</nav></header>')
-    parts = [header,'<div class="layout">',section_menu(nav,reader=True),'<article class="reading">']
+    parts = [header,'<div class="layout">',section_menu(nav,reader=True),'<article class="reading">',bridge]
     for chapter in chapters:
         slides = chapter['slides']
         content = [f'<p class="smallcap">Слайды {slides[0]["number"]}–{slides[-1]["number"]}</p>']
