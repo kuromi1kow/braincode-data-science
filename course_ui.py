@@ -101,7 +101,7 @@ def home(course, reading):
            alt="Студент строит карандашом столбчатую диаграмму в тетради.">
     </section>
     <nav class="home-resources" aria-label="Ресурсы для учёбы">
-      <a href="{CATALOG}#track-9"><strong>Продолжения лекций</strong><span>Углублённое чтение по NumPy, pandas и визуализации.</span></a>
+      <a href="{CATALOG}#track-9"><strong>Продолжения лекций</strong><span>Углублённые главы и сквозной практикум по анализу данных.</span></a>
       <a href="books.html"><strong>Книжная полка</strong><span>Главы учебников и вопросы для вдумчивого чтения.</span></a>
       <a href="materials.html"><strong>Материалы группы</strong><span>Папки занятий, установка Python и дополнительные упражнения.</span></a>
     </nav>
@@ -117,10 +117,12 @@ def home(course, reading):
 def catalog(course, sections_by_lesson, reading):
     groups = {}
     for number, topic in enumerate(course, start=1):
-        group = groups.setdefault(topic["module"], [])
-        group.append((number, topic))
-        if continuation := reading.get(topic["slug"]):
-            group.append((None, continuation))
+        module = topic["module"]
+        groups.setdefault(module, []).append((number, topic))
+        while continuation := reading.get(topic["slug"]):
+            module = continuation.get("module", module)
+            groups.setdefault(module, []).append((None, continuation))
+            topic = continuation
 
     week_plan = ""
     if week := course[-1].get("week"):
@@ -137,7 +139,8 @@ def catalog(course, sections_by_lesson, reading):
                '<button type="button" data-module="reading" aria-pressed="false">Самостоятельное чтение</button>']
     sections = []
     for module, entries in groups.items():
-        anchor = f"track-{entries[0][0]}"
+        first_number, first_topic = entries[0]
+        anchor = f"track-{first_number}" if first_number is not None else first_topic["slug"]
         filters.append(f'<button type="button" data-module="{anchor}" aria-pressed="false">{e(module)}</button>')
         rows = []
         for number, topic in entries:
@@ -147,7 +150,7 @@ def catalog(course, sections_by_lesson, reading):
             row_anchor = f' id="{e(topic["catalog_anchor"])}"' if topic.get('catalog_anchor') else ''
             title_anchor = f' id="{e(topic["catalog_anchor"])}-heading"' if row_anchor else ''
             row_kind = ' reading-link' if number is None else ''
-            reading_label = '<span class="reading-label">Самостоятельное чтение</span>' if number is None else ''
+            reading_label = f'<span class="reading-label">{e(topic.get("label", "Самостоятельное чтение"))}</span>' if number is None else ''
             keywords = topic['keywords'] + ' ' + topic['title']
             matches = ''.join(
                 f'<li data-terms="{e(terms)}">{link(filename + "#" + anchor, label)}</li>'

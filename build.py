@@ -93,7 +93,7 @@ def reading_rec(lesson_slug):
     if continuation := reading.get(lesson_slug):
         body = p(continuation['summary'])
         body += link(continuation['slug']+'.html', continuation['title'], 'btn')
-        return section('next-reading', 'Самостоятельное чтение', body)
+        return section('next-reading', continuation.get('label', 'Самостоятельное чтение'), body)
     return ''
 
 
@@ -407,14 +407,19 @@ def reading_page(topic, previous):
     previous_link = link(previous['slug']+'.html', 'Повторить · '+previous_title)
     entries = [(chapter['id'], chapter['title']) for chapter in topic['chapters']]
     navigation = entries+[('exercise', 'Самопроверка'), ('sources', 'Что читать дальше')]
+    if continuation := reading.get(topic['slug']):
+        navigation.append(('next-reading', continuation.get('label', 'Самостоятельное чтение')))
     first = entries[0][0]
+    label = topic.get('label', 'Самостоятельное чтение')
     body = (f'<header class="lesson-head"><div class="eyebrow">{link("index.html", "Программа")}'
-            f' &nbsp;/&nbsp; Самостоятельное чтение</div><h1>{e(name)}</h1>'
+            f' &nbsp;/&nbsp; {e(label)}</div><h1>{e(name)}</h1>'
             f'<p class="intro">{e(topic["summary"])}</p><div class="actions">'
             +link('#'+first, 'Начать читать', 'btn primary')+link(COLAB+notebook, 'Открыть в Colab', 'btn')
             +link('../notebooks/'+notebook, 'Скачать блокнот', 'btn', download=True)+'</div></header>'
             '<div class="layout">'+section_menu(navigation, reader=True)+'<article class="reading">')
     body += p(topic['opening'])+'<p class="transition-back">'+previous_link+'</p>'
+    if dataset := topic.get('dataset'):
+        body += '<p>'+link('../data/'+dataset, 'Скачать исходный CSV', download=True)+'</p>'
     body += p('Запускайте ячейки сверху вниз. В следующих примерах используются данные из предыдущих.')
     body += subsection_index(entries, 'Главы для чтения')
     for chapter in topic['chapters']:
@@ -429,6 +434,7 @@ def reading_page(topic, previous):
     sources = ''.join('<li>'+link(url, title)+'<span>'+prose(note)+'</span></li>'
                       for title, url, note in topic['references'])
     body += section('sources', 'Что читать дальше', f'<ul class="reading-list">{sources}</ul>')
+    body += reading_rec(topic['slug'])
     body += ('<nav class="pager" aria-label="Между занятиями">'+previous_link+
              link('index.html', 'К программе')+'</nav></article></div>')
     return page(name, body, active='lesson', depth='../', description=topic['summary'])
@@ -560,7 +566,10 @@ def lab_notebook(i,topic):
 def main():
     assert sum('reader' not in topic for topic in course)==len(walks)==len(primers)==len(cases)
     (BASE/'lessons').mkdir(exist_ok=True)
-    course_by_slug = {topic['slug']: topic for topic in course}
+    topics = [*course, *reading.values()]
+    topics_by_slug = {topic['slug']: topic for topic in topics}
+    if len(topics_by_slug) != len(topics):
+        raise ValueError("Course and reading slugs must be unique")
     targets = {topic['slug']: list(search_targets(i, topic)) for i, topic in enumerate(course)}
     targets.update({topic['slug']: list(reading_targets(topic)) for topic in reading.values()})
     pages = {
@@ -576,7 +585,7 @@ def main():
             lab_notebook(i, topic)
             pages[lesson_url(i)] = lesson(i, topic)
     for previous, topic in reading.items():
-        pages[f"lessons/{topic['slug']}.html"] = reading_page(topic, course_by_slug[previous])
+        pages[f"lessons/{topic['slug']}.html"] = reading_page(topic, topics_by_slug[previous])
         reading_notebook(topic)
 
     # A shared version keeps navigation from mixing different cached editions of the header.
