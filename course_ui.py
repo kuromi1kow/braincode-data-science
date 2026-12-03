@@ -56,7 +56,6 @@ def page(title, body, *, active, depth="", description="Учебник Data Scie
   <link rel="stylesheet" href="{depth}assets/fonts/fonts.css">
   <link rel="stylesheet" href="{depth}{asset_url('assets/style.css')}">
   <link id="dark-palette" rel="stylesheet" href="{depth}{asset_url('assets/dark.css')}" media="screen and (prefers-color-scheme: dark)">
-  <noscript><style>.theme-toggle, .theme-system {{ display: none; }}</style></noscript>
   <script src="{depth}{asset_url('assets/theme.js')}"></script>
   <script src="{depth}{asset_url('assets/site.js')}" defer></script>
 </head>
@@ -65,43 +64,56 @@ def page(title, body, *, active, depth="", description="Учебник Data Scie
   <header class="mast"><div class="wrap mast-inner">
     <a class="brand" href="{home_url}"><strong>BrainCode</strong><span class="partners">Astana Hub · Tech Orda</span></a>
     <nav aria-label="Навигация курса">{''.join(nav)}</nav>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" title="Переключить тему">
-      <span aria-hidden="true" class="theme-moon">☾</span><span aria-hidden="true" class="theme-sun">☀︎</span>
+    <button class="theme-toggle" id="theme-toggle" type="button" hidden>
+      <img class="theme-moon" src="{depth}assets/icons/moon.svg" width="18" height="18" alt="">
+      <img class="theme-sun" src="{depth}assets/icons/sun.svg" width="18" height="18" alt="">
+      <span>Тёмная тема</span>
     </button>
   </div></header>
   <main id="content" class="wrap" tabindex="-1">{body}</main>
   <footer class="foot"><div class="wrap foot-inner">
     <p><strong>Data Science</strong> · Assylkhan Geniyat</p>
-    <nav aria-label="Ресурсы курса">{link(depth + CATALOG, 'Программа')}{link(DRIVE, 'Google Диск')}{link(REPO, 'GitHub')}<button class="theme-system" id="theme-system" type="button" aria-pressed="true">Тема как на устройстве</button></nav>
+    <nav aria-label="Ресурсы курса">{link(depth + CATALOG, 'Программа')}{link(DRIVE, 'Google Диск')}{link(REPO, 'GitHub')}<button class="theme-system" id="theme-system" type="button" aria-pressed="true" hidden>Тема как на устройстве</button></nav>
   </div></footer>
 </body></html>"""
 
 
-def resume_link(course, catalog_path):
+def start_link(course, prefix=""):
     slugs = " ".join(topic["slug"] for topic in course)
-    return (f'<a class="resume-link" href="{catalog_path}" data-resume="{e(slugs)}" hidden>'
-            '<strong>Продолжить чтение</strong><span></span></a>')
+    return (f'<a class="btn primary" href="{prefix}{e(course[0]["slug"])}.html" '
+            f'data-resume="{e(slugs)}">Начать занятие 1</a>')
 
 
 def home(course, reading):
     # Existing bookmarks may point to any of these fragments on the old landing page.
     anchors = ''.join(f'<span id="{key}" data-moved-to="{CATALOG}#{key}"></span>'
                       for key in ("lessons", "track-1", "track-2", "track-9"))
+    if week := course[-1].get("week"):
+        group_resource = (f'<a href="{CATALOG}#week-plan"><strong>План занятий группы</strong>'
+                          f'<span>{e(week)}. Темы и материалы к встречам.</span></a>')
+    else:
+        group_resource = (f'<a href="{CATALOG}"><strong>Занятия курса</strong>'
+                          '<span>Темы, примеры и практические задания.</span></a>')
     body = f"""
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Учебник для студентов</p>
-        <h1>Data <span>Science</span></h1>
-        <p class="intro">От первого вопроса к данным до отчёта с таблицами и графиками на Python. Разбирайте примеры и проверяйте свои решения в Google Colab.</p>
-        <div class="actions">{anchors}{link(CATALOG, 'Открыть программу', 'btn primary')}
-          {link(CATALOG + '#week-plan', 'К занятиям недели', 'btn') if course[-1].get('week') else ''}</div>
-        {resume_link([*course, *reading.values()], CATALOG)}
+        <p class="eyebrow">Учебник по Data Science · {len(course)} занятий</p>
+        <h1>Анализ данных<br><span>на Python</span></h1>
+        <p class="intro">От первой строки кода до отчёта о продажах кафе. Учитесь самостоятельно или вместе с группой. Первый пример можно разобрать прямо здесь.</p>
+        <div class="actions">{anchors}{start_link([*course, *reading.values()], "lessons/")}
+          {link(CATALOG, 'Вся программа', 'btn')}</div>
+        <p id="reading-place" hidden></p>
+        <p class="course-author">Автор курса · Assylkhan Geniyat</p>
       </div>
-      <img class="hero-photo" src="assets/study.jpg" width="1200" height="800"
-           alt="Студент строит карандашом столбчатую диаграмму в тетради.">
+      <figure class="course-example">
+        <figcaption><span>Пример из курса</span><strong>Как менялась выручка кафе?</strong></figcaption>
+        <img src="assets/lectures/cafe-daily.png" width="1120" height="640" fetchpriority="high"
+             alt="Выручка с 23 по 26 ноября: 1350, 1250, 2200 и 1500 тенге.">
+        <a href="lessons/12-data-visualization.html#line">Разобрать график в занятии 12 <span aria-hidden="true">→</span></a>
+      </figure>
     </section>
     <nav class="home-resources" aria-label="Ресурсы для учёбы">
-      <a href="{CATALOG}#track-9"><strong>Продолжения лекций</strong><span>Углублённые главы и сквозной практикум по анализу данных.</span></a>
+      {group_resource}
       <a href="books.html"><strong>Книжная полка</strong><span>Главы учебников и вопросы для вдумчивого чтения.</span></a>
       <a href="materials.html"><strong>Материалы группы</strong><span>Папки занятий, установка Python и дополнительные упражнения.</span></a>
     </nav>
@@ -171,20 +183,22 @@ def catalog(course, sections_by_lesson, reading):
       <header class="page-head">
         <p class="eyebrow">Курс Data Science</p>
         <h1>Программа занятий</h1>
-        <p class="intro">Занятия идут по порядку. После основы темы можно открыть продолжение для самостоятельного чтения или найти нужный пример через поиск.</p>
-        {week_plan}
-        {resume_link([*course, *reading.values()], 'index.html')}
+        <p class="intro">Проходите занятия по порядку или найдите нужную тему по названию, команде Python или номеру лекции.</p>
+        <div class="catalog-start">{start_link([*course, *reading.values()])}
+          {link('#week-plan', 'План занятий группы', 'lesson-text-link') if week_plan else ''}</div>
+        <p id="reading-place" hidden></p>
       </header>
       <div id="lessons">
         <div id="catalog-tools" class="catalog-tools" hidden>
           <label class="search"><span>Поиск по программе</span>
-            <input id="lesson-search" type="search" placeholder="drop_duplicates, B8, циклы"></label>
+            <input id="lesson-search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Например, циклы или pandas…"></label>
           <div class="filters" role="group" aria-label="Раздел программы">{''.join(filters)}</div>
         </div>
         <div class="results-line"><p id="found" role="status">Материалов: {len(course) + len(reading)}</p>
           <button type="button" id="reset-search" hidden>Сбросить фильтры</button></div>
 {''.join(sections)}
-      </div>"""
+      </div>
+      {week_plan}"""
     return page("Программа занятий", body, active="catalog", depth="../")
 
 

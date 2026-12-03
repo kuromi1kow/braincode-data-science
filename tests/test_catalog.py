@@ -10,15 +10,29 @@ class PageIds(HTMLParser):
     def __init__(self, html):
         super().__init__()
         self.ids = set()
+        self.primary_links = []
         self.feed(html)
 
     def handle_starttag(self, tag, attributes):
-        identifier = dict(attributes).get("id")
+        attrs = dict(attributes)
+        identifier = attrs.get("id")
         if identifier:
             self.ids.add(identifier)
+        if tag == "a" and "primary" in attrs.get("class", "").split():
+            self.primary_links.append(attrs["href"])
 
 
 class CatalogTest(unittest.TestCase):
+    def test_first_lesson_action_opens_an_example_on_each_numbered_lesson(self):
+        for topic in course:
+            with self.subTest(lesson=topic["slug"]):
+                path = BASE / "lessons" / (topic["slug"] + ".html")
+                page = PageIds(path.read_text(encoding="utf-8"))
+                self.assertTrue(page.primary_links)
+                first = page.primary_links[0]
+                self.assertTrue(first.startswith("#"))
+                self.assertIn(first[1:], page.ids)
+
     def test_every_search_target_has_a_heading_in_the_lesson(self):
         targets = [(topic, search_targets(i, topic)) for i, topic in enumerate(course)]
         targets.extend((topic, reading_targets(topic)) for topic in reading.values())

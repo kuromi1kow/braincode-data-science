@@ -72,19 +72,14 @@ button:disabled { opacity: .55; cursor: default; }
 .mast-inner { min-height: 4.6rem; column-gap: 0; }
 .mast-inner > nav { display: flex; align-self: stretch; margin-inline-start: auto; }
 .mast .theme-toggle {
-  position: relative; isolation: isolate; align-self: stretch; flex: none;
-  width: 56px; min-height: 52px; padding: 0; border: 0; border-radius: 0;
-  color: var(--ink); background: transparent; box-shadow: none;
-  font: 1.6rem/1 "Apple Symbols", "Segoe UI Symbol", sans-serif;
+  align-self: center; flex: none; min-height: 44px; margin-inline-start: .8rem;
+  padding: .45rem .75rem; gap: .45rem; border-radius: .5rem;
+  color: var(--ink); background: var(--surface); font: 550 .85rem/1.15 var(--body);
 }
-.mast .theme-toggle::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  width: 42px; height: 42px; border: 1px solid var(--field-border); border-radius: 50%;
-}
-.mast .theme-toggle:hover { box-shadow: none; }
-.mast .theme-toggle:hover::before { background: var(--tint); border-color: var(--action); }
-.theme-toggle .theme-sun, .theme-toggle[aria-pressed="true"] .theme-moon { display: none; }
-.theme-toggle[aria-pressed="true"] .theme-sun { display: block; color: var(--action); }
+.mast .theme-toggle:hover { background: var(--tint); border-color: var(--action); box-shadow: none; }
+.theme-toggle img { flex: none; }
+.theme-toggle .theme-sun, .theme-toggle[data-dark="true"] .theme-moon { display: none; }
+.theme-toggle[data-dark="true"] .theme-sun { display: block; filter: invert(1); }
 .foot .theme-system {
   min-height: 2.5rem; padding: .35rem .65rem; font-size: .88rem;
   color: var(--muted); background: transparent; border-color: var(--field-border);
@@ -112,11 +107,23 @@ button:disabled { opacity: .55; cursor: default; }
 .foot a { display: block; padding: .4rem .65rem; }
 
 /* Course entrance */
-.hero { display: grid; grid-template-columns: .96fr 1fr; align-items: center; gap: clamp(2.5rem, 6vw, 6rem); padding: clamp(3rem, 7vw, 6rem) 0; }
-.hero h1 { font-size: clamp(3.6rem, 7.4vw, 6.1rem); font-weight: 630; line-height: 1; margin: .9rem 0 1.35rem; }
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: clamp(2rem, 5vw, 5rem); padding: clamp(2.75rem, 5.8vw, 5.5rem) 0; }
+.hero h1 { font-size: clamp(3.1rem, 5.35vw, 4.8rem); font-weight: 630; line-height: 1.04; margin: .85rem 0 1.2rem; }
 .hero h1 span { color: var(--action); }
-.hero .intro { max-width: 37ch; }
-.hero-photo { display: block; width: 100%; height: auto; aspect-ratio: 1.48; object-fit: cover; border-radius: .75rem; }
+.hero .intro { max-width: 44ch; }
+.course-author { margin-top: .9rem; color: var(--muted); font-size: .88rem; }
+.course-example { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .85rem; background: #fafcf9; }
+.course-example figcaption { padding: 1.25rem 1.5rem; background: #184e55; color: white; }
+.course-example figcaption span { display: block; margin-bottom: .3rem; font: 500 .83rem var(--body); color: #c8e6df; }
+.course-example figcaption strong { font: 550 clamp(1.3rem, 2.2vw, 1.75rem)/1.2 var(--heading); }
+.course-example img { display: block; width: 100%; height: auto; }
+.course-example a { display: flex; gap: .75rem; align-items: center; justify-content: space-between; padding: .75rem 1.3rem; min-height: 44px; border-top: 1px solid var(--line); background: var(--surface); color: var(--action); font-weight: 600; font-size: .91rem; }
+.course-example a:focus-visible { outline-offset: -4px; }
+.course-example a span { font-size: 1.25rem; }
+.catalog-start { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .9rem; }
+.week-plan:last-child { margin-bottom: 2.5rem; }
+.catalog-start a, .lesson-text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.lesson-text-link { padding-inline: .3rem; font-size: .95rem; }
 .home-resources { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-block: 1px solid var(--line); }
 .home-resources a { padding: 1.4rem 2rem 1.5rem 0; text-decoration: none; color: var(--ink); }
 .home-resources a + a { border-left: 1px solid var(--line); padding-left: 2rem; }
@@ -139,10 +146,10 @@ button:disabled { opacity: .55; cursor: default; }
 .week-plan p { margin-top: .25rem; }
 .week-plan a { border-inline-start: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .week-plan a strong { display: block; margin-top: .2rem; color: var(--action); line-height: 1.4; }
-.week-plan a:hover strong, .resume-link:hover strong { text-decoration: underline; }
-.resume-link { display: inline-grid; margin-top: 1.1rem; padding: .4rem 0 .4rem .8rem; border-left: 3px solid var(--note-edge); text-decoration: none; }
-.resume-link strong { color: var(--action); }
-.resume-link span { color: var(--muted); font-size: .9rem; }
+.week-plan a:hover strong { text-decoration: underline; }
+#reading-place { margin-top: .4rem; color: var(--muted); font-size: .9rem; }
+.extra-materials { margin-top: .35rem; }
+.extra-materials summary { width: fit-content; padding-block: .55rem; color: var(--blue); cursor: pointer; }
 
 /* Programme */
 .catalog-tools { background: var(--panel); border: 1px solid var(--line); border-radius: .75rem; padding: 1.05rem 1.25rem; display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
@@ -304,7 +311,10 @@ pre, code { font-family: var(--mono); }
 .chapter-nav { gap: .45rem; margin: .4rem 0 1.5rem; }
 .chapter-nav a { padding: .3rem .65rem; background: var(--tint); text-decoration: none; border-radius: .3rem; font-size: .93rem; color: var(--action); }
 .chapter-nav a:hover { text-decoration: underline; }
-.chapter-nav .shelf-shortcut { background: var(--action); color: var(--on-action); font-weight: 600; }
+.shelf-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; margin-bottom: 1.25rem; }
+.shelf-nav details { flex-basis: 100%; }
+.shelf-nav summary { width: fit-content; min-height: 44px; padding-block: .55rem; color: var(--muted); cursor: pointer; }
+.shelf-nav .chapter-nav { margin-bottom: .6rem; }
 .bookgrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin-bottom: 2.5rem; }
 .book { min-width: 0; padding: 1.4rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
 .book :is(h2,h3) { margin-top: .35rem; font-size: 1.55rem; overflow-wrap: break-word; }
@@ -353,11 +363,16 @@ pre, code { font-family: var(--mono); }
 }
 @media (max-width: 640px) {
   .mast nav a { font-size: .89rem; }
-  .brand { gap: .65rem; }
-  .partners { padding-left: .65rem; font-size: .88rem; }
+  .mast .brand { flex-direction: column; align-items: flex-start; gap: .2rem; justify-self: start; }
+  .partners { padding-left: 0; border: 0; font-size: .75rem; line-height: 1.25; }
   .hero { grid-template-columns: minmax(0,1fr); gap: 1.6rem; padding: 2.45rem 0; }
-  .hero h1 { font-size: clamp(3.4rem,12vw,4.6rem); }
-  .hero-photo { aspect-ratio: 1.9; }
+  .hero h1 { font-size: clamp(2.6rem, 10.7vw, 4.1rem); }
+  .hero .actions { gap: .5rem; }
+  .lesson-head { padding: 1.55rem 0 1rem; }
+  .lesson-head .actions { margin-top: .85rem; }
+  .lesson-head .actions .lesson-text-link { min-height: 44px; }
+  .course-example figcaption { padding: 1rem; }
+  .shelf-nav { gap: .25rem .75rem; }
   .home-resources, .bookgrid { grid-template-columns: minmax(0,1fr); }
   .home-resources a, .home-resources a + a { padding: 1.05rem 0; border-left: 0; }
   .home-resources a + a { border-top: 1px solid var(--line); }
@@ -383,7 +398,7 @@ pre, code { font-family: var(--mono); }
 }
 @media print {
   .share-section, .share-dialog, .share-feedback { display: none !important; }
-  .theme-toggle, .mast nav, .foot nav, .rail, .hero-photo, .catalog-tools, .results-line, .actions, .codebar button, .pager, .skip, .controls, .lab-toolbar label, .resume-link { display: none !important; }
+  .theme-toggle, .mast nav, .foot nav, .rail, .course-example, .catalog-tools, .results-line, .actions, .codebar button, .pager, .skip, .controls, .lab-toolbar label, #reading-place { display: none !important; }
   body { background: white; color: black; font-size: 11pt; }
   .wrap, .reading { width: 100%; max-width: none; }
   .layout, .hero, .bookgrid, .module { display: block; }

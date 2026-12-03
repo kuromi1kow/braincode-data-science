@@ -74,6 +74,14 @@ if (tools) {
   });
   let selected = "";
 
+  function restoreFilters() {
+    const params = new URLSearchParams(location.search);
+    field.value = params.get("q") || "";
+    const module = params.get("module");
+    selected = filters.some(button => button.dataset.module === module) ? module : "";
+    applyFilters();
+  }
+
   function applyFilters() {
     const query = normalize(field.value);
     const terms = queryTerms(query);
@@ -93,38 +101,60 @@ if (tools) {
     reset.hidden = !field.value && !selected;
     status.textContent = total ? "Материалов: " + total : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
   }
-  field.addEventListener("input", applyFilters);
+  function saveFilters() {
+    applyFilters();
+    const url = new URL(location.href);
+    for (const [key, value] of [["q", field.value], ["module", selected]]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href !== location.href) {
+      try { history.replaceState(history.state, "", url); }
+      catch { /* Searching still works in local files and restricted browsers. */ }
+    }
+  }
+
+  field.addEventListener("input", saveFilters);
   for (const button of filters) button.addEventListener("click", () => {
     selected = button.dataset.module;
-    applyFilters();
+    saveFilters();
   });
   reset.addEventListener("click", () => {
     selected = "";
     field.value = "";
-    applyFilters();
+    saveFilters();
     field.focus();
   });
   tools.hidden = false;
-  applyFilters();
+  restoreFilters();
+  window.addEventListener("pageshow", restoreFilters);
+  window.addEventListener("popstate", restoreFilters);
 }
 
 const placeKey = "braincode-reading-place-v1";
 const resume = document.querySelector("[data-resume]");
 if (resume) {
-  const catalog = new URL(resume.href);
+  const firstLesson = new URL(resume.href);
+  const startLabel = resume.textContent;
+  const description = document.querySelector("#reading-place");
   const knownLessons = resume.dataset.resume.split(" ");
   function refreshResume() {
-    resume.hidden = true;
+    resume.href = firstLesson.href;
+    resume.textContent = startLabel;
+    resume.removeAttribute("aria-describedby");
+    description.hidden = true;
     try {
       const place = JSON.parse(localStorage.getItem(placeKey));
       if (!place || !knownLessons.includes(place.slug) || !/^[a-z][a-z0-9-]*$/.test(place.anchor)
           || typeof place.title !== "string" || typeof place.section !== "string") return;
-      const target = new URL(place.slug + ".html", catalog);
-      target.search = catalog.search;
+      const target = new URL(place.slug + ".html", firstLesson);
+      target.search = firstLesson.search;
       target.hash = place.anchor;
       resume.href = target.href;
-      resume.querySelector("span").textContent = place.title + " · " + place.section;
-      resume.hidden = false;
+      resume.textContent = "Продолжить чтение";
+      description.textContent = place.title + " · " + place.section;
+      description.hidden = false;
+      resume.setAttribute("aria-describedby", description.id);
     } catch { /* Reading remains available when storage is disabled. */ }
   }
   refreshResume();
@@ -160,6 +190,7 @@ if (sectionMenu) {
 }
 
 document.querySelectorAll(".codebar button").forEach(button => {
+  button.hidden = false;
   button.addEventListener("click", async () => {
     const code = button.closest(".codebox").querySelector("code");
     try {
@@ -182,7 +213,7 @@ if (price) {
     const value = price.valueAsNumber;
     let result = "Введите целую сумму в тенге.";
     if (Number.isSafeInteger(value)) {
-      if (value < 0) result = "Сумма меньше нуля. Входные данные ошибочны.";
+      if (value < 0) result = "Сумма меньше нуля. Введите целую сумму от 0 ₸.";
       else if (value >= 10000) result = "Сумма от 10 000 ₸. Доставка бесплатная, 0 ₸.";
       else if (value >= 5000) result = "Сумма от 5 000 до 9 999 ₸. Доставка стоит 500 ₸.";
       else result = "Сумма от 0 до 4 999 ₸. Доставка стоит 1 000 ₸.";
