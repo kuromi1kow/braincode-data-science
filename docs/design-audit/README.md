@@ -8,6 +8,51 @@ A new learner could identify the subject on the published homepage, but the main
 | --- | --- |
 | ![Published homepage with syllabus and weekly schedule actions](assets/before-desktop-home.jpg) | ![Revised homepage with the first lesson and an example from the course](assets/after-desktop-home.jpg) |
 
+## Interactive lessons · follow-up to the merged audit
+
+The [first design PR](https://github.com/kuromi1kow/braincode-data-science/pull/1) established the first-lesson route. This follow-up lets a learner edit and run the example on the page. It also turns the café figures into views of the eight orders in the course CSV. The baseline findings and first-revision captures below remain the historical review.
+
+| Learner task | Finding and change | Browser evidence |
+| --- | --- | --- |
+| Make and check a prediction | **P1 · conversion, understanding · fixed.** The static reveal could only explain the original expression. All 12 numbered lessons now offer a runnable cell. Optional prediction fields in the first walkthrough of lessons 1–10 compare the learner’s answer with actual output. A mismatch identifies the first differing output line and displays both values. | [Edited expression, expected 20, actual 30](assets/interactive-prediction-desktop.jpg) · [First run on mobile](assets/interactive-run-mobile.jpg) · [pandas editor](assets/interactive-pandas-desktop.jpg) |
+| Explain an unusual data point | **P2 · trust, understanding · fixed.** The original chart displayed the peak without showing its receipts. The homepage and lesson 12 now let learners inspect individual days. On 25 November, tea contributed 700 ₸ and coffee contributed 1,500 ₸. Excluding C06 drops that day from 2,200 ₸ to 700 ₸. The dashed original and solid scenario share an axis starting at zero. | [First visit](assets/interactive-home.jpg) · [Without C06](assets/interactive-cafe-desktop.jpg) · [Dark theme](assets/interactive-cafe-dark.jpg) |
+| Interpret the distribution | **P2 · understanding · fixed.** A scatter point can hide two receipts. All four principal lesson-12 charts accept point selection or a keyboard-operated selector. The scatter now marks coincident receipts with ×2. Selecting it exposes C01 and C08, each for 1,000 ₸. Histogram bins expose the receipts they contain. | [Selected overlapping point](assets/interactive-scatter-mobile.jpg) · [Source CSV](../../data/cafe_clean.csv) |
+| Browse the curriculum on a phone | **P2 · conversion · fixed.** Topic filters displaced the second lesson and a sticky contents bar could obscure reading headings. Topic filters now open on request on mobile. The syllabus distinguishes 12 lessons from four readings. The phone outline is in normal document flow and section-end links reopen it. In the returning-learner test at 354 × 767 CSS px, the first two lesson titles began at 506 and 673 px. | [Mobile syllabus](assets/interactive-syllabus-mobile.jpg) · [Mobile lesson](assets/interactive-run-mobile.jpg) |
+| Follow a change without losing position | **P3 · understanding · fixed.** In the revenue lab, values update immediately while bars move over 200 ms on their existing shared scale. The answer output fades in over 160 ms and theme icons crossfade over 130 ms. All three animations are opt-in through the browser’s no-preference motion query. | [Revenue lab](../../lessons/12-data-visualization.html#revenue-by-day) |
+
+**Execution checks.** The final local build executed all 33 default cells through their browser buttons. The 31 walkthroughs matched their authored output, including NumPy and pandas. The two advanced cells read the real dirty and clean CSVs and returned two rows for C03 and 2,200 ₸ for the selected day. Separate checks covered matched and mismatched predictions, division by zero, stopping a run, the five-second execution limit and running again. A run without a trailing newline was checked during refinement. The worker loads Pyodide on the first Run. Packages load in the exercises that use them. Network access is required on a cold start. A simulated runtime outage showed recovery text. With course JavaScript blocked, the original chart, code, answer disclosure and notebook links remained available. A nested-path preview also ran the CSV example successfully. [Pyodide worker documentation](https://pyodide.org/en/stable/usage/webworker.html)
+
+**Scope.** Multi-cell notebooks, assignments and plotting scripts with shared setup still open in Colab or Jupyter. Five repository tests passed. The link checker found all 1,096 local references and 686 fragments across 20 pages. These checks establish behavior in the tested browser. Learner comprehension and completion rates require observation with actual students.
+
+**Design consultation.** Before implementation, Gemini 4 Neon High suggested prediction-to-output comparison, a linked café receipt ledger, and a step-by-step replay of a pandas transformation. The first two are in this revision. Replaying filter → group → plot is a recommendation for instructor review. The first screenshot review scored 8.4/10 and prompted clearer mismatch feedback, line numbers on longer cells, visible multiplicity on the scatter chart and a mobile contents revision. Gemini scored the final eight-screenshot review **8.5/10**. It credited the fixed-scale comparison, visible overlapping orders and expected-versus-actual feedback. Its leading follow-up was syntax highlighting and easier touch editing for longer pandas cells. Observe beginners using those cells before expanding the editor. The score is a model review of images and reported checks.
+
+### Final entry screenshots
+
+All 20 routes were captured again at desktop and phone sizes in the built-in browser after the interaction changes. Detailed state captures are linked in the findings above.
+
+| Route | Desktop | Phone |
+| --- | --- | --- |
+| Homepage | [Desktop](assets/interactive-routes/desktop-home.jpg) | [Phone](assets/interactive-routes/mobile-home.jpg) |
+| Syllabus | [Desktop](assets/interactive-routes/desktop-syllabus.jpg) | [Phone](assets/interactive-routes/mobile-syllabus.jpg) |
+| Books | [Desktop](assets/interactive-routes/desktop-books.jpg) | [Phone](assets/interactive-routes/mobile-books.jpg) |
+| Materials | [Desktop](assets/interactive-routes/desktop-materials.jpg) | [Phone](assets/interactive-routes/mobile-materials.jpg) |
+| 01-course-setup | [Desktop](assets/interactive-routes/desktop-01-course-setup.jpg) | [Phone](assets/interactive-routes/mobile-01-course-setup.jpg) |
+| 02-python-types | [Desktop](assets/interactive-routes/desktop-02-python-types.jpg) | [Phone](assets/interactive-routes/mobile-02-python-types.jpg) |
+| 03-conditions | [Desktop](assets/interactive-routes/desktop-03-conditions.jpg) | [Phone](assets/interactive-routes/mobile-03-conditions.jpg) |
+| 04-loops | [Desktop](assets/interactive-routes/desktop-04-loops.jpg) | [Phone](assets/interactive-routes/mobile-04-loops.jpg) |
+| 05-functions-scope | [Desktop](assets/interactive-routes/desktop-05-functions-scope.jpg) | [Phone](assets/interactive-routes/mobile-05-functions-scope.jpg) |
+| 06-data-structures | [Desktop](assets/interactive-routes/desktop-06-data-structures.jpg) | [Phone](assets/interactive-routes/mobile-06-data-structures.jpg) |
+| 07-oop | [Desktop](assets/interactive-routes/desktop-07-oop.jpg) | [Phone](assets/interactive-routes/mobile-07-oop.jpg) |
+| 08-files-errors | [Desktop](assets/interactive-routes/desktop-08-files-errors.jpg) | [Phone](assets/interactive-routes/mobile-08-files-errors.jpg) |
+| 09-numpy | [Desktop](assets/interactive-routes/desktop-09-numpy.jpg) | [Phone](assets/interactive-routes/mobile-09-numpy.jpg) |
+| 10-pandas | [Desktop](assets/interactive-routes/desktop-10-pandas.jpg) | [Phone](assets/interactive-routes/mobile-10-pandas.jpg) |
+| 11-data-cleaning | [Desktop](assets/interactive-routes/desktop-11-data-cleaning.jpg) | [Phone](assets/interactive-routes/mobile-11-data-cleaning.jpg) |
+| 12-data-visualization | [Desktop](assets/interactive-routes/desktop-12-data-visualization.jpg) | [Phone](assets/interactive-routes/mobile-12-data-visualization.jpg) |
+| eda-cafe | [Desktop](assets/interactive-routes/desktop-eda-cafe.jpg) | [Phone](assets/interactive-routes/mobile-eda-cafe.jpg) |
+| numpy-2 | [Desktop](assets/interactive-routes/desktop-numpy-2.jpg) | [Phone](assets/interactive-routes/mobile-numpy-2.jpg) |
+| pandas-3 | [Desktop](assets/interactive-routes/desktop-pandas-3.jpg) | [Phone](assets/interactive-routes/mobile-pandas-3.jpg) |
+| visualization-2 | [Desktop](assets/interactive-routes/desktop-visualization-2.jpg) | [Phone](assets/interactive-routes/mobile-visualization-2.jpg) |
+
 ## Evidence and scope
 
 The baseline is the successful [Pages deployment](https://github.com/kuromi1kow/braincode-data-science/deployments) of [commit b957bf6](https://github.com/kuromi1kow/braincode-data-science/commit/b957bf623a81e49b47deb40b3641f3568fd76d97). The published entry HTML matched that checkout byte for byte. The review used the actual Python-generated site served over local HTTP. All 20 published HTML routes have before-and-after screenshots from the Codex in-app browser. The matched entry viewports are 1,309 × 818 and 354 × 767 CSS pixels. Additional screenshots show interaction states. The course includes 12 numbered lessons and four independent readings. Linked notebooks, books and Google Drive folders are destinations beyond those 20 routes.

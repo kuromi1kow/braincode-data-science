@@ -4,6 +4,8 @@ from functools import lru_cache
 from hashlib import sha256
 from html import escape
 from pathlib import Path
+import csv
+import json
 
 DRIVE = "https://drive.google.com/drive/folders/1K83MMSPBBTlHrZSS0A0OPjuO8QI8KvS7"
 REPO = "https://github.com/kuromi1kow/braincode-data-science"
@@ -43,6 +45,15 @@ def page(title, body, *, active, depth="", description="Учебник Data Scie
             current = ' aria-current="location"'
         nav.append(f'<a href="{depth}{path}"{current}>{label}</a>')
 
+    enhancements = []
+    if 'data-cafe-chart' in body:
+        with (Path(__file__).parent / 'data/cafe_clean.csv').open(encoding='utf-8', newline='') as source:
+            orders = json.dumps(list(csv.DictReader(source)), ensure_ascii=False).replace('<', r'\u003c')
+        enhancements.append(f'<script type="application/json" id="cafe-orders">{orders}</script>')
+        enhancements.append(f'<script defer src="{depth}{asset_url("assets/cafe-charts.js")}"></script>')
+    if 'data-run-python' in body:
+        enhancements.append(f'<script defer src="{depth}{asset_url("assets/python-cells.js")}" '
+                            f'data-worker="{depth}{asset_url("assets/python-worker.js")}"></script>')
     return f"""<!doctype html>
 <html lang="ru">
 <head>
@@ -58,6 +69,7 @@ def page(title, body, *, active, depth="", description="Учебник Data Scie
   <link id="dark-palette" rel="stylesheet" href="{depth}{asset_url('assets/dark.css')}" media="screen and (prefers-color-scheme: dark)">
   <script src="{depth}{asset_url('assets/theme.js')}"></script>
   <script src="{depth}{asset_url('assets/site.js')}" defer></script>
+{''.join(enhancements)}
 </head>
 <body data-page="{active}">
   <a class="skip" href="#content">К содержанию</a>
@@ -99,13 +111,13 @@ def home(course, reading):
       <div class="hero-copy">
         <p class="eyebrow">Учебник по Data Science · {len(course)} занятий</p>
         <h1>Анализ данных<br><span>на Python</span></h1>
-        <p class="intro">От первой строки кода до отчёта о продажах кафе. Учитесь самостоятельно или вместе с группой. Первый пример можно разобрать прямо здесь.</p>
+        <p class="intro">От первой строки кода до отчёта о продажах кафе. Запускайте Python прямо в уроке и проверяйте, из каких заказов складывается график.</p>
         <div class="actions">{anchors}{start_link([*course, *reading.values()], "lessons/")}
           {link(CATALOG, 'Вся программа', 'btn')}</div>
         <p id="reading-place" hidden></p>
         <p class="course-author">Автор курса · Assylkhan Geniyat</p>
       </div>
-      <figure class="course-example">
+      <figure class="course-example" data-cafe-chart="daily">
         <figcaption><span>Пример из курса</span><strong>Как менялась выручка кафе?</strong></figcaption>
         <img src="assets/lectures/cafe-daily.png" width="1120" height="640" fetchpriority="high"
              alt="Выручка с 23 по 26 ноября: 1350, 1250, 2200 и 1500 тенге.">
@@ -183,18 +195,19 @@ def catalog(course, sections_by_lesson, reading):
       <header class="page-head">
         <p class="eyebrow">Курс Data Science</p>
         <h1>Программа занятий</h1>
-        <p class="intro">Проходите занятия по порядку или найдите нужную тему по названию, команде Python или номеру лекции.</p>
+        <p class="intro">Начните с первого занятия или найдите нужную тему.</p>
         <div class="catalog-start">{start_link([*course, *reading.values()])}
-          {link('#week-plan', 'План занятий группы', 'lesson-text-link') if week_plan else ''}</div>
+          {link('#week-plan', 'План группы', 'lesson-text-link') if week_plan else ''}</div>
         <p id="reading-place" hidden></p>
       </header>
       <div id="lessons">
         <div id="catalog-tools" class="catalog-tools" hidden>
           <label class="search"><span>Поиск по программе</span>
             <input id="lesson-search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Например, циклы или pandas…"></label>
-          <div class="filters" role="group" aria-label="Раздел программы">{''.join(filters)}</div>
+          <details class="module-picker"><summary>Раздел программы<span></span></summary>
+            <div class="filters" role="group" aria-label="Раздел программы">{''.join(filters)}</div></details>
         </div>
-        <div class="results-line"><p id="found" role="status">Материалов: {len(course) + len(reading)}</p>
+        <div class="results-line"><p id="found" role="status">{len(course)} занятий · чтение: {len(reading)}</p>
           <button type="button" id="reset-search" hidden>Сбросить фильтры</button></div>
 {''.join(sections)}
       </div>
@@ -211,7 +224,7 @@ def section_menu(entries, *, reader=False):
           <button id="large-type" aria-pressed="false" type="button">Крупный</button>
         </div>
       </div>""" if reader else ""
-    return f"""<aside class="rail"><details class="section-menu" open>
+    return f"""<aside class="rail" id="section-index"><details class="section-menu" open>
       <summary>Содержание<span class="current-section" aria-hidden="true"></span></summary>
       <nav aria-label="Содержание страницы">{items}</nav>
 {size_controls}</details></aside>"""
