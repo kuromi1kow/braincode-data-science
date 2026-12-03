@@ -74,9 +74,10 @@ def revenue_by_day():
     periods = [("Все дни", totals, len(sales))]
     periods.extend((display_date(day), by_day[day], counts[day]) for day in dates)
     options = []
-    for label, amounts, count in periods:
+    for index, (label, amounts, count) in enumerate(periods):
+        day = dates[index-1] if index else ""
         values = ",".join(str(amounts[category]) for category in categories)
-        options.append(f'<option data-amounts="{values}" data-orders="{count}">{e(label)}</option>')
+        options.append(f'<option data-day="{day}" data-amounts="{values}" data-orders="{count}">{e(label)}</option>')
     bars = []
     for category in categories:
         value = totals[category]
@@ -86,11 +87,11 @@ def revenue_by_day():
     return f"""<div class="data-lab" id="revenue-lab" data-maximum="{maximum}">
       <p>У кафе есть заказы с {display_date(dates[0])} по {display_date(dates[-1])}.
       Выберите один день и проверьте, всегда ли кофе приносит больше выручки, чем другие категории.</p>
-      <div class="lab-toolbar"><label hidden>Период
+      <figure class="lecture-chart" data-cafe-chart="period-categories"><div class="lab-toolbar"><label hidden>Период
         <select>{''.join(options)}</select></label>
         <output aria-live="polite">Заказов: {len(sales)}. Выручка: {amount(sum(totals.values()))} ₸.</output></div>
       <table class="bar-table"><caption>Выручка по категориям</caption>
         <thead><tr><th scope="col">Категория</th><th scope="col">Выручка, ₸</th></tr></thead>
-        <tbody>{''.join(bars)}</tbody></table>
+        <tbody>{''.join(bars)}</tbody></table></figure>
       <p class="scale-note">Шкала от 0 до {amount(maximum)} ₸ одинакова для всех дней.
       Ноль означает, что в выбранных строках нет выручки этой категории.</p></div>"""

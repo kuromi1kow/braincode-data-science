@@ -1,0 +1,513 @@
+{
+  "01-course-setup": {
+    "title": "Восстановите запуск блокнота",
+    "rounds": [
+      {
+        "kind": "order",
+        "prompt": "В каком порядке выполнить эти три ячейки после перезапуска ядра?",
+        "context": "Нужно получить сумму двух заказов в чистом блокноте.",
+        "options": [
+          "print(total)",
+          "orders = [350, 500]",
+          "total = sum(orders)"
+        ],
+        "answer": [
+          1,
+          2,
+          0
+        ],
+        "hint": "Найдите строку, которая создаёт исходные данные.",
+        "why": "Сначала создаём orders, затем вычисляем total. Последняя строка печатает 850.",
+        "code": "orders = [350, 500]\ntotal = sum(orders)\nprint(total)"
+      },
+      {
+        "kind": "number",
+        "prompt": "Какое число появится после повторного запуска всех ячеек?",
+        "context": "orders = [350, 500, 700]\ntotal = sum(orders)\nprint(total)",
+        "options": [],
+        "answer": 1550,
+        "hint": "Учитывайте новый третий заказ.",
+        "why": "350 + 500 + 700 = 1 550. Пересчёт использует новый список.",
+        "code": "orders = [350, 500, 700]\ntotal = sum(orders)\nprint(total)"
+      }
+    ]
+  },
+  "02-python-types": {
+    "title": "Разберите значения и типы",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Выберите все значения, к которым можно прибавить 1 без преобразования типа.",
+        "context": "Проверяем выражение value + 1. Кавычки являются частью записи Python.",
+        "options": [
+          "4",
+          "\"4\"",
+          "2.5",
+          "[4]"
+        ],
+        "answer": [
+          0,
+          2
+        ],
+        "hint": "Сложение со скаляром 1 ожидает число.",
+        "why": "Целое и вещественное значения допускают числовое сложение. Строка и список требуют другого операнда.",
+        "code": "for value in [4, \"4\", 2.5, [4]]:\n    try:\n        print(repr(value), value + 1)\n    except TypeError:\n        print(repr(value), \"TypeError\")"
+      },
+      {
+        "kind": "number",
+        "prompt": "Какое число получит касса после преобразования?",
+        "context": "qty = \"3\"\nprice = 250\nprint(int(qty) * price)",
+        "options": [],
+        "answer": 750,
+        "hint": "Сначала выполните int(qty).",
+        "why": "Строка превращается в число 3. Три порции по 250 ₸ дают 750 ₸.",
+        "code": "qty = \"3\"\nprice = 250\nprint(int(qty) * price)"
+      }
+    ]
+  },
+  "03-conditions": {
+    "title": "Найдите границу условия",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Какие чеки попадут в отчёт?",
+        "context": "if total >= 500 and total < 1000:",
+        "options": [
+          "350 ₸",
+          "500 ₸",
+          "999 ₸",
+          "1 000 ₸"
+        ],
+        "answer": [
+          1,
+          2
+        ],
+        "hint": "Сравните каждую границу со знаком рядом с ней.",
+        "why": "500 входит по >=, 999 меньше 1 000. Ровно 1 000 не проходит вторую проверку.",
+        "code": "totals = [350, 500, 999, 1000]\nprint([total for total in totals if 500 <= total < 1000])"
+      },
+      {
+        "kind": "set",
+        "prompt": "Теперь условие изменилось. Какие чеки проходят?",
+        "context": "if total > 500 and total <= 1000:",
+        "options": [
+          "350 ₸",
+          "500 ₸",
+          "999 ₸",
+          "1 000 ₸"
+        ],
+        "answer": [
+          2,
+          3
+        ],
+        "hint": "Равенство перешло к верхней границе.",
+        "why": "Из прежних значений подходит 999. Чек 1 000 теперь включён, а 500 исключён.",
+        "code": "totals = [350, 500, 999, 1000]\nprint([total for total in totals if 500 < total <= 1000])"
+      }
+    ]
+  },
+  "04-loops": {
+    "title": "Пройдите цикл вручную",
+    "rounds": [
+      {
+        "kind": "order",
+        "prompt": "Соберите последовательность значений total после каждого шага.",
+        "context": "total = 0\nfor price in [350, 500, 250]:\n    total += price",
+        "options": [
+          "1 100",
+          "350",
+          "850"
+        ],
+        "answer": [
+          1,
+          2,
+          0
+        ],
+        "hint": "Каждый следующий шаг начинается с предыдущей суммы.",
+        "why": "Получаем 350, затем 350 + 500 = 850, затем 850 + 250 = 1 100.",
+        "code": "total = 0\nfor price in [350, 500, 250]:\n    total += price\n    print(total)"
+      },
+      {
+        "kind": "number",
+        "prompt": "Чему равен total, когда цикл заканчивается?",
+        "context": "total = 0\nfor price in [350, 0, 500]:\n    if price == 0:\n        break\n    total += price",
+        "options": [],
+        "answer": 350,
+        "hint": "break прекращает весь цикл.",
+        "why": "Первый чек учтён. Ноль завершает цикл до третьего чека.",
+        "code": "total = 0\nfor price in [350, 0, 500]:\n    if price == 0:\n        break\n    total += price\nprint(total)"
+      }
+    ]
+  },
+  "05-functions-scope": {
+    "title": "Проследите два вызова функции",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "Что напечатает последний print?",
+        "context": "price = 500\ndef cost(price):\n    return price * 2\nprint(cost(350))",
+        "options": [],
+        "answer": 700,
+        "hint": "В скобках функции есть собственный параметр price.",
+        "why": "Внутри cost имя price получает 350. Возврат даёт 700.",
+        "code": "price = 500\ndef cost(price):\n    return price * 2\nprint(cost(350))"
+      },
+      {
+        "kind": "number",
+        "prompt": "Какое число напечатает последняя строка теперь?",
+        "context": "price = 500\ndef cost(price):\n    price += 100\n    return price\ncost(350)\nprint(price)",
+        "options": [],
+        "answer": 500,
+        "hint": "Посмотрите, куда записали возвращённое значение.",
+        "why": "Функция вернула 450, но результат отброшен. Внешняя переменная по-прежнему равна 500.",
+        "code": "price = 500\ndef cost(price):\n    price += 100\n    return price\ncost(350)\nprint(price)"
+      }
+    ]
+  },
+  "06-data-structures": {
+    "title": "Соберите множество заказов",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Какие ключи останутся после прохода по строкам?",
+        "context": "ids = [\"C01\", \"C02\", \"C01\", \"C08\"]\nunique = set(ids)",
+        "options": [
+          "C01",
+          "C02",
+          "C03",
+          "C08"
+        ],
+        "answer": [
+          0,
+          1,
+          3
+        ],
+        "hint": "В множестве каждое значение встречается один раз.",
+        "why": "Повтор C01 сохраняется как один ключ. C03 отсутствует во входных строках.",
+        "code": "ids = [\"C01\", \"C02\", \"C01\", \"C08\"]\nunique = set(ids)\nprint(sorted(unique))"
+      },
+      {
+        "kind": "number",
+        "prompt": "Сколько раз словарь учтёт coffee?",
+        "context": "counts = {}\nfor key in [\"tea\", \"coffee\", \"coffee\"]:\n    counts[key] = counts.get(key, 0) + 1\nprint(counts[\"coffee\"])",
+        "options": [],
+        "answer": 2,
+        "hint": "Первое появление начинает счёт с нуля.",
+        "why": "Два элемента имеют ключ coffee. Значение tea хранится отдельно.",
+        "code": "counts = {}\nfor key in [\"tea\", \"coffee\", \"coffee\"]:\n    counts[key] = counts.get(key, 0) + 1\nprint(counts[\"coffee\"])"
+      }
+    ]
+  },
+  "07-oop": {
+    "title": "Проследите состояние двух объектов",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "Сколько позиций в корзине a?",
+        "context": "У каждой новой Cart свой счётчик count = 0. Метод add(n) прибавляет n к счётчику этой корзины.\na.add(2)   b.add(3)   a.add(1)",
+        "options": [],
+        "answer": 3,
+        "hint": "Проследите только вызовы, где получатель — a.",
+        "why": "Корзина a получила 2 + 1 позиции. Состояние b хранится отдельно.",
+        "code": "class Cart:\n    def __init__(self):\n        self.count = 0\n\n    def add(self, n):\n        self.count += n\n\na = Cart()\nb = Cart()\na.add(2)\nb.add(3)\na.add(1)\nprint(a.count)"
+      },
+      {
+        "kind": "number",
+        "prompt": "Что покажет a.count после этих шагов?",
+        "context": "a — новая Cart, a.count = 0.\nb = a\nb.add(3)\na.add(1)",
+        "options": [],
+        "answer": 4,
+        "hint": "Присваивание b = a создаёт ещё одну ссылку на тот же объект.",
+        "why": "Оба имени указывают на одну корзину. Её счётчик стал равен 3 + 1 = 4.",
+        "code": "class Cart:\n    def __init__(self):\n        self.count = 0\n\n    def add(self, n):\n        self.count += n\n\na = Cart()\nb = a\nb.add(3)\na.add(1)\nprint(a.count)"
+      }
+    ]
+  },
+  "08-files-errors": {
+    "title": "Проверьте строки до записи",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Какие строки пройдут через int() без ValueError?",
+        "context": "Входной столбец qty прочитан из CSV как текст.",
+        "options": [
+          "\"2\"",
+          "\"\"",
+          "\"two\"",
+          "\" 3 \""
+        ],
+        "answer": [
+          0,
+          3
+        ],
+        "hint": "int() понимает окружающие пробелы.",
+        "why": "Строки с цифрами дают 2 и 3. Пустое поле и слово вызывают ValueError.",
+        "code": "for raw in [\"2\", \"\", \"two\", \" 3 \"]:\n    try:\n        print(repr(raw), int(raw))\n    except ValueError:\n        print(repr(raw), \"ValueError\")"
+      },
+      {
+        "kind": "number",
+        "prompt": "Сколько значений попадёт в результат?",
+        "context": "values = []\nfor row in [\"4\", \"?\", \"0\", \"3.5\"]:\n    try: values.append(int(row))\n    except ValueError: continue",
+        "options": [],
+        "answer": 2,
+        "hint": "Ноль — целое число, а запись 3.5 содержит точку.",
+        "why": "Будут записаны 4 и 0. Обе ошибочные строки пропускаются.",
+        "code": "values = []\nfor row in [\"4\", \"?\", \"0\", \"3.5\"]:\n    try: values.append(int(row))\n    except ValueError: continue\nprint(values, len(values))"
+      }
+    ]
+  },
+  "09-numpy": {
+    "title": "Выберите слагаемые в матрице",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Какие элементы попадут в A.sum(axis=0)[1]?",
+        "context": "A = [[1, 3, 2],\n     [4, 2, 3]]",
+        "options": [
+          "A[0,0] = 1",
+          "A[0,1] = 3",
+          "A[0,2] = 2",
+          "A[1,0] = 4",
+          "A[1,1] = 2",
+          "A[1,2] = 3"
+        ],
+        "answer": [
+          1,
+          4
+        ],
+        "hint": "Результат с индексом 1 относится ко второму столбцу.",
+        "why": "Сворачиваем строки второго столбца. Его сумма равна 3 + 2 = 5.",
+        "code": "import numpy as np\nA = np.array([[1, 3, 2], [4, 2, 3]])\nprint(A[:, 1], A.sum(axis=0)[1])"
+      },
+      {
+        "kind": "number",
+        "prompt": "Чему равно A.sum(axis=1)[1]?",
+        "context": "A = [[1, 3, 2],\n     [4, 2, 3]]",
+        "options": [],
+        "answer": 9,
+        "hint": "axis=1 даёт по одному итогу на строку.",
+        "why": "Индекс 1 выбирает вторую строку: 4 + 2 + 3 = 9.",
+        "code": "import numpy as np\nA = np.array([[1, 3, 2], [4, 2, 3]])\nprint(A[1, :], A.sum(axis=1)[1])"
+      }
+    ]
+  },
+  "10-pandas": {
+    "title": "Соберите сводку по строкам",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Какие строки участвуют в сумме группы «Астана»?",
+        "context": "Учебная выборка. Группируем заказы по city и складываем total.",
+        "options": [
+          "A01 · Астана · 900",
+          "A02 · Алматы · 300",
+          "A03 · Астана · 500",
+          "A04 · Алматы · 700"
+        ],
+        "answer": [
+          0,
+          2
+        ],
+        "hint": "Группу определяет название города.",
+        "why": "A01 и A03 дают 900 + 500 = 1 400 ₸.",
+        "code": "import pandas as pd\nsales = pd.DataFrame({\"city\": [\"Астана\", \"Алматы\", \"Астана\", \"Алматы\"],\n                      \"total\": [900, 300, 500, 700]}, index=[\"A01\", \"A02\", \"A03\", \"A04\"])\nprint(sales[sales.city == \"Астана\"])"
+      },
+      {
+        "kind": "number",
+        "prompt": "Какое значение даст mean() для той же группы?",
+        "context": "Астана · 900 ₸\nАлматы · 300 ₸\nАстана · 500 ₸\nАлматы · 700 ₸",
+        "options": [],
+        "answer": 700,
+        "hint": "Разделите сумму группы на число строк этой группы.",
+        "why": "(900 + 500) / 2 = 700 ₸. Это средняя сумма заказа в выбранной группе.",
+        "code": "import pandas as pd\nsales = pd.DataFrame({\"city\": [\"Астана\", \"Алматы\", \"Астана\", \"Алматы\"],\n                      \"total\": [900, 300, 500, 700]})\nprint(sales.groupby(\"city\").total.mean()[\"Астана\"])"
+      }
+    ]
+  },
+  "11-data-cleaning": {
+    "title": "Отберите заказы на проверку",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Какие заказы отправите на проверку количества?",
+        "context": "Фрагмент cafe_dirty.csv. Для выручки нужно целое количество порций.",
+        "options": [
+          "C01 · qty = 2",
+          "C04 · qty = 1",
+          "C09 · qty пусто",
+          "C10 · qty = two"
+        ],
+        "answer": [
+          2,
+          3
+        ],
+        "hint": "Пропуск и слово требуют проверки по источнику.",
+        "why": "Для C09 и C10 количество неизвестно. Присвоение нуля исказило бы итог.",
+        "code": "import pandas as pd\nrows = pd.read_csv(\"cafe_dirty.csv\")\nqty = pd.to_numeric(rows.qty, errors=\"coerce\")\nprint(rows.loc[qty.isna(), \"id\"].tolist())",
+        "file": "cafe_dirty.csv"
+      },
+      {
+        "kind": "number",
+        "prompt": "Сколько строк останется после удаления только точных повторов?",
+        "context": "В исходном файле 11 строк. Заказ C03 повторён дважды с одинаковыми полями. Все остальные строки различны.",
+        "options": [],
+        "answer": 10,
+        "hint": "Один экземпляр C03 нужно сохранить.",
+        "why": "11 − 1 = 10 строк. Две строки с проблемным qty пока присутствуют.",
+        "code": "import pandas as pd\nrows = pd.read_csv(\"cafe_dirty.csv\")\nprint(len(rows), len(rows.drop_duplicates()))",
+        "file": "cafe_dirty.csv"
+      }
+    ]
+  },
+  "12-data-visualization": {
+    "title": "Соберите гистограмму из чеков",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Положите в интервал 500–999 ₸ все подходящие чеки.",
+        "context": "Восемь заказов кафе. Каждый выбранный чек увеличивает высоту столбца на единицу.",
+        "options": [
+          "C01 · 1 000",
+          "C02 · 350",
+          "C03 · 750",
+          "C04 · 500",
+          "C05 · 700",
+          "C06 · 1 500",
+          "C07 · 500",
+          "C08 · 1 000"
+        ],
+        "answer": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "hint": "Обе покупки на 500 входят. Покупки на 1 000 попадают в соседний интервал.",
+        "why": "Четыре чека дают частоту 4 из 8, то есть 50%.",
+        "code": "import pandas as pd\nsales = pd.read_csv(\"cafe_clean.csv\")\nselected = sales[sales.total.between(500, 999)]\nprint(selected[[\"id\", \"total\"]].to_string(index=False))\nprint(len(selected))",
+        "file": "cafe_clean.csv"
+      },
+      {
+        "kind": "number",
+        "prompt": "Какая высота получится, если объединить первые два интервала?",
+        "context": "0–499 ₸  →  1 заказ\n500–999 ₸  →  4 заказа\n1 000–1 499 ₸  →  2 заказа\n1 500–1 999 ₸  →  1 заказ",
+        "options": [],
+        "answer": 5,
+        "hint": "Новый диапазон 0–999 ₸ включает содержимое двух левых столбцов.",
+        "why": "1 + 4 = 5 заказов. Во втором широком интервале остаются 3. Всего по-прежнему 8.",
+        "code": "import numpy as np\nimport pandas as pd\nsales = pd.read_csv(\"cafe_clean.csv\")\ncounts, edges = np.histogram(sales.total, bins=[0, 1000, 2000])\nprint(counts.tolist())",
+        "file": "cafe_clean.csv"
+      }
+    ]
+  },
+  "numpy-2": {
+    "title": "Проверьте, где меняется память",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "Чему равен a[1] после присваивания?",
+        "context": "a = np.array([10, 20, 30])\nb = a[1:]\nb[0] = 99",
+        "options": [],
+        "answer": 99,
+        "hint": "Обычный срез ndarray использует память исходного массива.",
+        "why": "Первый элемент среза указывает на a[1]. Запись меняет 20 на 99.",
+        "code": "import numpy as np\na = np.array([10, 20, 30])\nb = a[1:]\nb[0] = 99\nprint(a[1])"
+      },
+      {
+        "kind": "number",
+        "prompt": "Чему равен a[1] после изменения копии?",
+        "context": "a = np.array([10, 20, 30])\nb = a[1:].copy()\nb[0] = 99",
+        "options": [],
+        "answer": 20,
+        "hint": "Метод copy() создаёт независимое хранилище.",
+        "why": "Значение 99 записано в b. В массиве a на позиции 1 осталось 20.",
+        "code": "import numpy as np\na = np.array([10, 20, 30])\nb = a[1:].copy()\nb[0] = 99\nprint(a[1])"
+      }
+    ]
+  },
+  "pandas-3": {
+    "title": "Проследите строки при объединении",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "Сколько строк вернёт внутреннее соединение по sku?",
+        "context": "Продажи: A, A, B\nСправочник: A, B\nОдна строка справочника на каждый товар.",
+        "options": [],
+        "answer": 3,
+        "hint": "Каждая продажа образует пару с одной строкой справочника.",
+        "why": "Две продажи A и одна B дают три строки результата.",
+        "code": "import pandas as pd\nsales = pd.DataFrame({\"sku\": [\"A\", \"A\", \"B\"]})\ncatalog = pd.DataFrame({\"sku\": [\"A\", \"B\"]})\njoined = sales.merge(catalog, on=\"sku\")\nprint(joined, len(joined))"
+      },
+      {
+        "kind": "number",
+        "prompt": "Теперь сколько строк вернёт то же соединение?",
+        "context": "Продажи: A, A, B\nСправочник: A, A, B\nУ товара A теперь две записи.",
+        "options": [],
+        "answer": 5,
+        "hint": "У каждой продажи A теперь две подходящие строки.",
+        "why": "Для A получаем 2 × 2 = 4 пары. Для B ещё одну. Всего 5 строк.",
+        "code": "import pandas as pd\nsales = pd.DataFrame({\"sku\": [\"A\", \"A\", \"B\"]})\ncatalog = pd.DataFrame({\"sku\": [\"A\", \"A\", \"B\"]})\njoined = sales.merge(catalog, on=\"sku\")\nprint(joined, len(joined))"
+      }
+    ]
+  },
+  "eda-cafe": {
+    "title": "Проверьте вывод по заказам",
+    "rounds": [
+      {
+        "kind": "set",
+        "prompt": "Какие строки обосновывают дневной максимум 25 ноября?",
+        "context": "Складываем подтверждённые заказы за один календарный день.",
+        "options": [
+          "C03 · 24.11 · 750",
+          "C05 · 25.11 · 700",
+          "C06 · 25.11 · 1 500",
+          "C08 · 26.11 · 1 000"
+        ],
+        "answer": [
+          1,
+          2
+        ],
+        "hint": "Сначала выберите дату, затем сложите суммы.",
+        "why": "C05 и C06 вместе дают 2 200 ₸. Это максимум среди четырёх учтённых дней.",
+        "code": "import pandas as pd\nsales = pd.read_csv(\"cafe_clean.csv\")\nday = sales[sales.date == \"2026-11-25\"]\nprint(day[[\"id\", \"total\"]].to_string(index=False))\nprint(day.total.sum())",
+        "file": "cafe_clean.csv"
+      },
+      {
+        "kind": "number",
+        "prompt": "Какую сумму за 26 ноября уже можно подтвердить, пока две строки проверяют?",
+        "context": "C07 · 500 ₸\nC08 · 1 000 ₸\nC09 · сумма неизвестна\nC10 · сумма неизвестна",
+        "options": [],
+        "answer": 1500,
+        "hint": "Складывайте только подтверждённые суммы.",
+        "why": "500 + 1 000 = 1 500 ₸. Окончательная выручка за этот день пока неизвестна.",
+        "code": "import pandas as pd\nsales = pd.read_csv(\"cafe_clean.csv\")\nprint(sales.loc[sales.date == \"2026-11-26\", \"total\"].sum())",
+        "file": "cafe_clean.csv"
+      }
+    ]
+  },
+  "visualization-2": {
+    "title": "Поймайте эффект обрезанной оси",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "На сколько тенге закуски опережают чай?",
+        "context": "Чай: 1 050 ₸\nЗакуски: 1 250 ₸\nНачало вертикальной оси: 0 ₸",
+        "options": [],
+        "answer": 200,
+        "hint": "Вычтите меньшую сумму из большей.",
+        "why": "1 250 − 1 050 = 200 ₸. Разница данных сохранится при любом начале оси.",
+        "code": "tea, snack = 1050, 1250\nprint(snack - tea)"
+      },
+      {
+        "kind": "number",
+        "prompt": "Во сколько раз столбец закусок выглядит выше после обрезки?",
+        "context": "Чай: 1 050 ₸\nЗакуски: 1 250 ₸\nНачало вертикальной оси: 1 000 ₸",
+        "options": [],
+        "answer": 5,
+        "hint": "Вычтите начало оси из каждой высоты перед делением.",
+        "why": "Видимое отношение равно 250 / 50 = 5. Отношение реальных сумм — около 1,19.",
+        "code": "tea, snack = 1050, 1250\nbaseline = 1000\nprint((snack - baseline) / (tea - baseline))"
+      }
+    ]
+  }
+}

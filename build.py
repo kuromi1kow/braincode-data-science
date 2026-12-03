@@ -27,14 +27,14 @@ def p(text):
     return '<p>'+prose(text)+'</p>'
 def listing(items,kind="ul"):
     return f'<{kind} class="exercise">'+''.join('<li>'+prose(x)+'</li>' for x in items)+f'</{kind}>'
-def code(source, *, runnable=False, prediction=False, dataset=None, packages=''):
-    options = ''
-    if runnable:
-        options = f' data-run-python data-packages="{e(packages)}"'
-        if prediction:
-            options += ' data-prediction'
-        if dataset:
-            options += f' data-file="../data/{e(dataset)}"'
+def code(source, *, prediction=False, dataset=None, series=None):
+    options = ' data-run-python'
+    if prediction:
+        options += ' data-prediction'
+    if dataset:
+        options += f' data-file="../data/{e(dataset)}"'
+    if series:
+        options += f' data-series="{e(series)}"'
     return f'<div class="codebox"{options}><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>'+e(source.rstrip())+'</code></pre></div>'
 def reveal(label,body):
     return '<details><summary>'+e(label)+'</summary>'+body+'</details>'
@@ -44,6 +44,34 @@ def chapter_links(items, with_book=False):
     return '<ul class="reading-list">'+''.join('<li>'+link(ch['url'],(b['title']+' · ' if with_book else '')+ch['label'])+'<span>'+prose(ch['task'])+'</span></li>' for b,ch in items)+'</ul>'
 def section(anchor,title,body):
     return f'<section id="{anchor}"><h2>{e(title)}</h2>{body}</section>'
+
+
+def guided_practice(slug):
+    activity = read('guided_practice')[slug]
+    rounds = []
+    for idx, task in enumerate(activity['rounds'], 1):
+        options = ''.join(f'<button type="button" aria-pressed="false">{e(label)}</button>' for label in task['options'])
+        controls = ('<label class="practice-number">Ваш прогноз<input inputmode="decimal" autocomplete="off" placeholder="Введите число"></label>'
+                    if task['kind'] == 'number' else f'<div class="practice-options">{options}</div>')
+        if task['kind'] == 'number':
+            answer = str(task['answer'])
+        else:
+            answer = ' → '.join(task['options'][i] for i in task['answer'])
+        fallback_options = listing(task['options']) if task['options'] else ''
+        proof = code(task['code'], dataset=task.get('file'))
+        rounds.append(f'<div class="practice-round" data-kind="{task["kind"]}" data-answer="{e(json.dumps(task["answer"]))}">'
+                      +f'<span class="practice-step">Задача {idx} из 2</span><h4 tabindex="-1">{e(task["prompt"])}</h4>'
+                      +f'<div class="practice-paper"><div class="practice-context">{e(task["context"])}</div>'
+                      +f'<div class="practice-input" hidden>{controls}<div class="practice-work" aria-hidden="true"></div></div></div>'
+                      +'<div class="practice-check" hidden><button class="check-answer" type="button">Проверить</button>'
+                      +f'<details class="practice-hint"><summary>Подсказка</summary><p>{e(task["hint"])}</p></details></div>'
+                      +'<div class="practice-feedback" role="status" aria-atomic="true"></div>'
+                      +f'<details class="practice-proof"><summary>Разбор и проверка в Python</summary><p>{e(task["why"])}</p>{proof}</details>'
+                      +f'<noscript>{fallback_options}<details><summary>Сверить ответ</summary><p>{e(answer)}</p></details></noscript></div>')
+    return (f'<section id="guided-practice" data-practice="{e(slug)}" class="guided-practice">'
+            +'<div class="practice-head"><span>Интерактивная практика</span><div class="practice-steps" aria-hidden="true"><i></i><i></i></div></div>'
+            +f'<h2>{e(activity["title"])}</h2>'+''.join(rounds)
+            +'<button class="practice-next" type="button" hidden>Следующая задача →</button></section>')
 
 
 def subsection_index(entries, title='Подразделы'):
@@ -59,22 +87,22 @@ def section_lead(paths, anchor):
 def chart_figure(figure):
     path = '../' + e(figure['path'])
     kind = Path(figure['path']).stem.removeprefix('cafe-')
-    interaction = f' data-cafe-chart="{kind}"' if kind in {'daily', 'categories', 'histogram', 'scatter'} else ''
-    return (f'<figure class="lecture-chart"{interaction}><a href="{path}">'
-            f'<img loading="lazy" width="1120" height="640" src="{path}" alt="{e(figure["alt"])}"></a>'
+    interaction = f' data-cafe-chart="{e(kind)}"'
+    return (f'<figure class="lecture-chart"{interaction}>'
+            f'<img loading="lazy" width="1120" height="640" src="{path}" alt="{e(figure["alt"])}">'
             f'<figcaption>{e(figure["caption"])}</figcaption></figure>')
 
 
-def example_body(example):
+def example_body(example, **settings):
     figure = chart_figure(example['figure']) if 'figure' in example else ''
-    return (p(example['lead'])+code(example['code'])
+    return (p(example['lead'])+code(example['code'], **settings)
             +reveal('Сверить вывод и объяснение', '<pre class="out">'+e(example['output'])+'</pre>'+p(example['explain']))
             +figure)
 
 
-def worked_example(example, level='h3'):
+def worked_example(example, level='h3', **settings):
     return (f'<div class="worked-example"><{level} id="{e(example["id"])}">{e(example["title"])}</{level}>'
-            +example_body(example)+'</div>')
+            +example_body(example, **settings)+'</div>')
 
 
 def pandas_workthrough(examples, dataset):
@@ -83,7 +111,7 @@ def pandas_workthrough(examples, dataset):
             +p('Запускайте пять примеров по порядку в одном блокноте. Следующий шаг использует результат предыдущего.')
             +'<p>'+link('../data/'+dataset, 'Скачать '+dataset, download=True)
             +' и загрузить в папку блокнота.</p>'+subsection_index(entries, 'Порядок работы')
-            +''.join(worked_example(example, level='h4') for example in examples)+'</div>')
+            +''.join(worked_example(example, level='h4', series='orders', dataset=dataset) for example in examples)+'</div>')
 
 
 def lesson_pager(i):
@@ -119,7 +147,7 @@ def transition_section(i):
         body += ('<p class="transition-data">В Colab сначала выполните первую ячейку с кодом в блокноте лекции. '
                  'Для локального запуска положите CSV рядом с блокнотом. ' +
                  link('../data/' + dataset, 'Скачать ' + dataset, download=True) + '</p>')
-    body += code(transition['code'])
+    body += code(transition['code'], dataset=transition.get('dataset'))
     body += reveal('Сверить вывод примера', '<pre class="out">' + e(transition['output']) + '</pre>')
     body += ('<div class="checkpoint">' + p(transition['question']) +
              reveal('Сверить рассуждение', p(transition['answer'])) + '</div>')
@@ -132,7 +160,7 @@ def simulator(i):
     if i==3:
         return '''<div class="demo"><div class="smallcap">Пошаговый обход</div><p>Продажи в тенге: <code>[1000, 0, 2500, 500]</code>. Предскажите сумму перед следующим шагом.</p><div class="controls"><button id="loop-next" type="button">Следующий шаг</button><button id="loop-reset" type="button">Сначала</button></div><output id="loop-state" aria-live="polite">До первой итерации сумма равна 0 ₸.</output></div>'''
     if i==8:
-        return '''<div id="axis-demo" class="demo"><div class="smallcap">Практикум по осям</div><h3>Как посчитать фишки по рядам и столбцам?</h3><figure><img src="../assets/array.jpg" width="1020" height="680" alt="Лоток из двух рядов по три ячейки. В верхних ячейках 1, 3, 2 фишки, в нижних 4, 2, 3."><figcaption class="photo-note">Учебная иллюстрация. Одна ячейка лотка соответствует одному элементу массива.</figcaption></figure><p>Запишите <code>A = np.array([[1, 3, 2], [4, 2, 3]])</code>. Пока ось не выбрана, попробуйте сами получить два итога по рядам и три по столбцам.</p><div class="controls"><button type="button" data-axis="1" aria-pressed="false">По рядам · axis=1</button><button type="button" data-axis="0" aria-pressed="false">По столбцам · axis=0</button></div><output aria-live="polite">Форма массива (2, 3). Выберите направление сложения.</output><noscript>По рядам получатся [6, 9]. По столбцам — [5, 5, 5].</noscript></div>'''
+        return '''<div id="axis-demo" class="demo"><div class="smallcap">Практикум по осям</div><h3>Как посчитать фишки по рядам и столбцам?</h3><figure data-array-figure><img src="../assets/array.jpg" width="1020" height="680" alt="Лоток из двух рядов по три ячейки. В верхних ячейках 1, 3, 2 фишки, в нижних 4, 2, 3."><figcaption class="photo-note">Учебная иллюстрация. Одна ячейка лотка соответствует одному элементу массива.</figcaption><p>Запишите <code>A = np.array([[1, 3, 2], [4, 2, 3]])</code>. Пока ось не выбрана, попробуйте сами получить два итога по рядам и три по столбцам.</p><div class="controls"><button type="button" data-axis="1" aria-pressed="false">По рядам · axis=1</button><button type="button" data-axis="0" aria-pressed="false">По столбцам · axis=0</button></div><output aria-live="polite">Форма массива (2, 3). Выберите направление сложения.</output><noscript>По рядам получатся [6, 9]. По столбцам — [5, 5, 5].</noscript></figure></div>'''
     return ''
 def setup(i):
     if i==0:
@@ -176,7 +204,7 @@ def lesson(i,t):
         homework_link = link('#homework', 'Домашняя работа')
     worked_link = link('#orders-walkthrough', 'Разобрать CSV по шагам') if more_examples else ''
     actions = (link('#example-1', 'Разобрать пример', 'btn primary')
-               + link(COLAB+t['notebook'], 'Блокнот в Colab', 'lesson-text-link'))
+               + link('#guided-practice','Решить задачу','lesson-text-link') + link(COLAB+t['notebook'], 'Блокнот в Colab', 'lesson-text-link'))
     shortcuts = lesson_shortcuts([item for item in (link('#practice', 'К заданиям'), worked_link, homework_link) if item])
     if i == 0:
         intro = 'Предскажите, что напечатают две строки Python. Запустите их прямо здесь, измените одно число и проверьте себя ещё раз.'
@@ -186,7 +214,7 @@ def lesson(i,t):
             +f' &nbsp;/&nbsp; Занятие {num:02}</div><h1>'+e(t['title'])+'</h1><p class="intro">'
             +e(intro)+'</p><div class="actions">'+actions+'</div>'
             +shortcuts+'</header>')
-    titles=[('start','С чего начать'),('book-text','Из книги'),('case','Разбор задачи'),('deeper','Подробный разбор'),('code','Код по шагам'),('workshop','Лаборатория'),('practice','Практика и ДЗ'),('quiz','Самопроверка'),('reading','Что почитать')]
+    titles=[('start','С чего начать'),('book-text','Из книги'),('case','Разбор задачи'),('deeper','Подробный разбор'),('code','Код по шагам'),('guided-practice','Интерактивная практика'),('workshop','Лаборатория'),('practice','Практика и ДЗ'),('quiz','Самопроверка'),('reading','Что почитать')]
     bridge = transition_section(i)
     if bridge:
         titles.insert(0, ('transition', 'Переход к теме'))
@@ -224,12 +252,12 @@ def lesson(i,t):
                        +link('../notebooks/'+t['notebook'], 'Скачать для Jupyter', 'btn', download=True))
         elif i == 0 and number == 2:
             prompt = 'Покупатель взял три бутылки воды по 200 тенге и сэндвич за 650. Прочитайте выражение и предскажите сумму до запуска.'
-        cell = code(w['code'], runnable=True, prediction=(number == 1),
-                    packages={8: 'numpy', 9: 'pandas'}.get(i, ''))
+        cell = code(w['code'], prediction=(number == 1))
         samples+=f'<h3 id="example-{number}">'+e(w['title'])+'</h3>'+p(prompt)+cell+reveal('Показать вывод и объяснение',answer)
     if more_examples:
         samples += pandas_workthrough(more_examples, t['dataset'])
     body+=section('code','Код по шагам',p('Перед запуском прочитайте пример и запишите, что появится на экране. Затем откройте вывод под кодом и сравните со своим ответом.')+subsection_index(sample_links, 'Примеры в разделе')+samples+simulator(i))
+    body+=guided_practice(t['slug'])
     body+=section('workshop','Лаборатория · '+labs[str(num)]['title'],section_lead(paths, 'workshop')+workshop(num,t))
     demo=''.join(p(x) for x in t['example'])+code(t['code'])+p(t['explain'])
     homework_title = '<h3 id="homework">Домашнее задание</h3>' if homework_nb else '<h3>Домашнее задание</h3>'
@@ -262,7 +290,7 @@ def lesson(i,t):
     return page(t['title'],body+reading_rec(t['slug'])+lesson_pager(i)+'</article></div>',active='lesson',depth='../',description=t['summary'])
 
 
-def lecture_slide(slide, examples, level='h3'):
+def lecture_slide(slide, examples, dataset, level='h3'):
     number = slide['number']
     parts = [f'<{level} id="slide-{number}">{e(slide["title"])}</{level}>', p(slide['lead'])]
     if 'steps' in slide:
@@ -273,7 +301,7 @@ def lecture_slide(slide, examples, level='h3'):
         rows = ''.join('<tr>'+''.join('<td>'+e(value)+'</td>' for value in row)+'</tr>' for row in table['rows'])
         parts.append('<div class="scroll-table"><table><caption>'+e(table['caption'])+'</caption><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>')
     if 'cell' in slide:
-        parts.append(code(examples[slide['cell']]))
+        parts.append(code(examples[slide['cell']], series='lecture', dataset=dataset))
         if 'output' in slide:
             parts.append(reveal('Сверить вывод ячейки '+slide['cell'], '<pre class="out">'+e(slide['output'])+'</pre>'))
     if 'figure' in slide:
@@ -315,6 +343,7 @@ def identifiers(source):
 
 
 def search_targets(i, topic):
+    yield "guided-practice", read("guided_practice")[topic["slug"]]["title"], "интерактивная практика задача"
     if transition := transitions.get(topic['slug']):
         yield 'transition', transition['title'], 'переход к теме повторение ' + transition['previous_label']
 
@@ -379,7 +408,7 @@ def prepared_lesson(i, topic):
         nav.append((chapter['anchor'], chapter['title']))
         if explorer and chapter['anchor'] == explorer['after']:
             nav.append((explorer['anchor'], explorer['title']))
-    nav += [('book-text','Из книг'),('practice','Практика и файлы'),('homework','Домашняя работа')]
+    nav += [('book-text','Из книг'),('guided-practice','Интерактивная практика'),('practice','Практика и файлы'),('homework','Домашняя работа')]
     if topic['slug'] in reading:
         nav.append(('next-reading', 'Самостоятельное чтение'))
     first = chapters[0]['anchor']
@@ -389,7 +418,7 @@ def prepared_lesson(i, topic):
               f' &nbsp;/&nbsp; Занятие {i+1:02} · {e(topic["week"])}</div><h1>{title}</h1>'+
               '<p class="intro">'+e(topic['summary'])+'</p>'+
               '<div class="actions">'+(link('#'+explorer['anchor'],'Разобрать пример','btn primary') if explorer else link('#'+opening,'Начать лекцию','btn primary'))+
-              link(COLAB+topic['notebook'],'Блокнот в Colab','lesson-text-link')+'</div>'+
+              link('#guided-practice','Решить задачу','lesson-text-link') + link(COLAB+topic['notebook'],'Блокнот в Colab','lesson-text-link')+'</div>'+
               lesson_shortcuts(([link('#'+opening,'Начать лекцию')] if explorer else [])+
                                [link(topic['presentation_url'],'Открыть слайды'), link('#book-text','Из книг'),
                                 link('#homework','Домашняя работа')])+'</header>')
@@ -413,8 +442,8 @@ def prepared_lesson(i, topic):
             number = slide['number']
             if number in chapter_groups:
                 content.append(f'<h3 id="part-{number}">{e(chapter_groups[number])}</h3>')
-            content.append(lecture_slide(slide, examples, level))
-        content.extend(worked_example(step) for step in chapter_examples)
+            content.append(lecture_slide(slide, examples, guide['dataset'], level))
+        content.extend(worked_example(step, dataset=guide['dataset']) for step in chapter_examples)
         content.append('<div class="checkpoint"><strong>Проверьте себя</strong>'+p(chapter['question'])+reveal('Сверить ответ',p(chapter['answer']))+'</div>')
         parts.append(section(anchor, chapter['title'], ''.join(content)))
         if explorer and anchor == explorer['after']:
@@ -428,7 +457,7 @@ def prepared_lesson(i, topic):
                 experiment = 'day = "2026-11-25"\nprint(sum(int(row["total"]) for row in orders if row["date"] == day))'
             source = f'import csv\n\nwith open("{dataset}", encoding="utf-8") as file:\n    orders = list(csv.DictReader(file))\n\n{experiment}'
             parts.append(section(explorer['anchor'], explorer['title'], render() + p(task)
-                                 + code(source, runnable=True, dataset=dataset)))
+                                 + code(source, dataset=dataset)))
 
     book_reading = ''.join(book_discussion(item, n) for n, item in enumerate(guide['reading'], 1))
     parts.append(section('book-text','Из книг · применяем к данным кафе',book_reading+
@@ -439,6 +468,7 @@ def prepared_lesson(i, topic):
         link(handouts+'slides.pptx','Скачать презентацию PowerPoint',download=True),
         link(handouts+'notes.md','Скачать конспект занятия',download=True),
         link(folders[str(i+1)],'Студенческие материалы на Google Диске')])+'</ul>'
+    parts.append(guided_practice(topic['slug']))
     parts.append(section('practice','Практика и файлы занятия',practice))
     hw = guide['homework']
     tasks = ''.join('<li><strong>'+e(item['title'])+'</strong>'+p(item['text'])+p(item['rubric'])+'</li>' for item in hw['tasks'])
@@ -455,7 +485,7 @@ def reading_page(topic, previous):
     previous_title = previous.get('catalog_title', previous['title'])
     previous_link = link(previous['slug']+'.html', 'Повторить · '+previous_title)
     entries = [(chapter['id'], chapter['title']) for chapter in topic['chapters']]
-    navigation = entries+[('exercise', 'Самопроверка'), ('sources', 'Что читать дальше')]
+    navigation = entries+[('guided-practice','Интерактивная практика'),('exercise', 'Самопроверка'), ('sources', 'Что читать дальше')]
     if continuation := reading.get(topic['slug']):
         navigation.append(('next-reading', continuation.get('label', 'Самостоятельное чтение')))
     first = entries[0][0]
@@ -463,7 +493,7 @@ def reading_page(topic, previous):
     body = (f'<header class="lesson-head"><div class="eyebrow">{link("index.html", "Программа")}'
             f' &nbsp;/&nbsp; {e(label)}</div><h1>{e(name)}</h1>'
             f'<p class="intro">{e(topic["summary"])}</p><div class="actions">'
-            +link('#'+first, 'Начать читать', 'btn primary')+link(COLAB+notebook, 'Открыть в Colab', 'btn')
+            +link('#'+first, 'Начать читать', 'btn primary')+link('#guided-practice','Решить задачу','lesson-text-link')+link(COLAB+notebook, 'Открыть в Colab', 'btn')
             +link('../notebooks/'+notebook, 'Скачать блокнот', 'btn', download=True)+'</div></header>'
             '<div class="layout">'+section_menu(navigation, reader=True)+'<article class="reading">')
     body += p(topic['opening'])+'<p class="transition-back">'+previous_link+'</p>'
@@ -473,11 +503,12 @@ def reading_page(topic, previous):
     body += subsection_index(entries, 'Главы для чтения')
     for chapter in topic['chapters']:
         content = ''.join(p(paragraph) for paragraph in chapter['paragraphs'])
-        content += example_body(chapter)
+        content += example_body(chapter, series='reading', dataset=topic.get('dataset'))
         content += ('<div class="checkpoint">'+p(chapter['question'])
                     +reveal('Сверить рассуждение', p(chapter['answer']))+'</div>')
         body += section(chapter['id'], chapter['title'], content)
     exercise = topic['exercise']
+    body += guided_practice(topic['slug'])
     body += section('exercise', 'Попробуйте самостоятельно',
                     p(exercise['question'])+reveal('Сверить результат', p(exercise['answer'])))
     sources = ''.join('<li>'+link(url, title)+'<span>'+prose(note)+'</span></li>'
@@ -490,6 +521,7 @@ def reading_page(topic, previous):
 
 
 def reading_targets(topic):
+    yield "guided-practice", read("guided_practice")[topic["slug"]]["title"], "интерактивная практика задача"
     for chapter in topic['chapters']:
         yield chapter['id'], chapter['title'], chapter['lead']+' '+identifiers(chapter['code'])
     yield 'exercise', 'Попробуйте самостоятельно', 'самопроверка упражнения'
@@ -590,9 +622,9 @@ def workshop(num,topic):
     body=p(lab['brief'])+'<div class="notes"><strong>Исходные данные</strong>'+p(lab['inputs'])+'</div>'+link(COLAB+topic['slug']+'-workshop.ipynb','Запустить лабораторию в Colab','btn primary')
     body += subsection_index([(f'lab-step-{k}', step['question']) for k, step in enumerate(lab['steps'], 1)], 'Порядок работы')
     for k,step in enumerate(lab['steps'],1):
-        body+=f'<h3 id="lab-step-{k}">Шаг '+str(k)+'. '+e(step['question'])+'</h3>'+code(step['code'])+reveal('Проверить результат','<pre class="out">'+e(step['output'])+'</pre>'+p(step['why']))
+        body+=f'<h3 id="lab-step-{k}">Шаг '+str(k)+'. '+e(step['question'])+'</h3>'+code(step['code'], series='workshop')+reveal('Проверить результат','<pre class="out">'+e(step['output'])+'</pre>'+p(step['why']))
     bug=lab['mistake']
-    return body+'<h3>Программа выполняется. Где ошибка в выводе?</h3>'+code(bug['code'])+reveal('Разобрать ошибку','<pre class="out">'+e(bug['output'])+'</pre>'+p(bug['why']))+'<div class="checkpoint"><strong>Измените задачу</strong>'+p(lab['transfer'])+reveal('Сверить свой результат',p(lab['check']))+'</div>'
+    return body+'<h3>Программа выполняется. Где ошибка в выводе?</h3>'+code(bug['code'], series='workshop')+reveal('Разобрать ошибку','<pre class="out">'+e(bug['output'])+'</pre>'+p(bug['why']))+'<div class="checkpoint"><strong>Измените задачу</strong>'+p(lab['transfer'])+reveal('Сверить свой результат',p(lab['check']))+'</div>'
 
 def lab_notebook(i,topic):
     lab=labs[str(i+1)]

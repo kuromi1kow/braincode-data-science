@@ -50,10 +50,20 @@ def page(title, body, *, active, depth="", description="Учебник Data Scie
         with (Path(__file__).parent / 'data/cafe_clean.csv').open(encoding='utf-8', newline='') as source:
             orders = json.dumps(list(csv.DictReader(source)), ensure_ascii=False).replace('<', r'\u003c')
         enhancements.append(f'<script type="application/json" id="cafe-orders">{orders}</script>')
+        if 'data-cafe-chart="eda-cafe-daily"' in body:
+            with (Path(__file__).parent / 'data/cafe_dirty.csv').open(encoding='utf-8', newline='') as source:
+                clean_ids = {row['id'] for row in json.loads(orders)}
+                pending = [row for row in csv.DictReader(source) if row['id'] not in clean_ids]
+            data = json.dumps(pending).replace('<', r'\u003c')
+            enhancements.append(f'<script type="application/json" id="cafe-pending">{data}</script>')
         enhancements.append(f'<script defer src="{depth}{asset_url("assets/cafe-charts.js")}"></script>')
+    if 'data-practice=' in body:
+        enhancements.append(f'<script defer src="{depth}{asset_url("assets/guided-practice.js")}"></script>')
+    if '<figure' in body or 'data-run-python' in body:
+        enhancements.append(f'<script defer src="{depth}{asset_url("assets/figure-viewer.js")}"></script>')
     if 'data-run-python' in body:
         enhancements.append(f'<script defer src="{depth}{asset_url("assets/python-cells.js")}" '
-                            f'data-worker="{depth}{asset_url("assets/python-worker.js")}"></script>')
+                            f'data-plot-helper="{depth}{asset_url("assets/browser_plot.py")}" data-worker="{depth}{asset_url("assets/python-worker.js")}"></script>')
     return f"""<!doctype html>
 <html lang="ru">
 <head>
