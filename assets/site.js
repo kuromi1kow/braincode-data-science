@@ -248,13 +248,39 @@ if (loop) {
 const axis = document.querySelector("#axis-demo");
 if (axis) {
   const array = [[1,3,2],[4,2,3]];
-  const sum = values => values.reduce((a,b)=>a+b,0);
-  axis.querySelectorAll("[data-axis]").forEach(button=>button.addEventListener("click",()=>{
-    const byColumn = button.dataset.axis === "0";
-    const groups = byColumn ? array[0].map((_,i)=>array.map(row=>row[i])) : array;
-    for (const item of axis.querySelectorAll("button")) item.setAttribute("aria-pressed", String(item === button));
-    axis.querySelector("output").textContent = "A.sum(axis=" + button.dataset.axis + ") = [" + groups.map(sum).join(", ") + "]. " + groups.map(g=>g.join(" + ")+" = "+sum(g)).join(". ") + ". " + (byColumn ? "Остался один итог на каждый из трёх столбцов." : "Остался один итог на каждый из двух рядов.");
+  const fig = axis.querySelector("figure");
+  fig.dataset.figureTitle = "Сложение по осям NumPy";
+  const content = document.createElement("div");
+  content.className = "array-content";
+  const matrix = document.createElement("div");
+  matrix.className = "array-matrix";
+  const img = fig.querySelector("img");
+  const caption = fig.querySelector("figcaption");
+  fig.prepend(content);
+  const controls = fig.querySelector(".controls"), result = fig.querySelector("output");
+  content.append(matrix, controls, result);
+  img.hidden = true;
+  caption.textContent = "Выберите ось, затем ячейку, чтобы увидеть слагаемые.";
+  let axisNumber = 1, chosen = 0;
+  const cells = array.flatMap((row,r)=>row.map((n,c)=>{
+    const button=document.createElement("button");
+    button.type="button";button.textContent=String(n);
+    button.setAttribute("aria-label","A["+r+", "+c+"] = "+n);
+    const select=()=>{chosen=axisNumber===1?r:c;update();};
+    button.addEventListener("click",select);
+    button.addEventListener("focus",select);
+    button.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse") select();});
+    matrix.append(button);return {button,r,c};
   }));
+  function update() {
+    const groups = axisNumber===1 ? array : array[0].map((_,i)=>array.map(row=>row[i]));
+    const totals=groups.map(g=>g.reduce((a,b)=>a+b,0));
+    for(const {button,r,c} of cells) button.classList.toggle("in-sum",(axisNumber===1?r:c)===chosen);
+    for(const b of controls.querySelectorAll("button")) b.setAttribute("aria-pressed",String(Number(b.dataset.axis)===axisNumber));
+    result.textContent="A.sum(axis="+axisNumber+") → ["+totals.join(", ")+"]. "+(axisNumber===1?"Ряд ":"Столбец ")+(chosen+1)+": "+groups[chosen].join(" + ")+" = "+totals[chosen]+".";
+  }
+  controls.querySelectorAll("[data-axis]").forEach(b=>b.addEventListener("click",()=>{axisNumber=Number(b.dataset.axis);chosen=0;update();}));
+  update();
 }
 const normalType = document.querySelector("#normal-type");
 if (normalType) {

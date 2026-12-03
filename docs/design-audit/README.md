@@ -8,7 +8,25 @@ A new learner could identify the subject on the published homepage, but the main
 | --- | --- |
 | ![Published homepage with syllabus and weekly schedule actions](assets/before-desktop-home.jpg) | ![Revised homepage with the first lesson and an example from the course](assets/after-desktop-home.jpg) |
 
-## Interactive lessons · follow-up to the merged audit
+## Course-wide practice and figure inspection
+
+A learner can now open **Решить задачу** in any of the 12 numbered lessons or four independent readings. Each activity poses two related problems. For example, in lesson 12 the learner fills one histogram bin with café receipts, then works out the new height after two bins merge. The second question checks whether the idea transfers. [Try the receipt exercise](../../lessons/12-data-visualization.html#guided-practice) · [Desktop](assets/course-practice-desktop.jpg) · [Phone](assets/course-practice-phone.jpg)
+
+| Issue | Harm and priority | Applied fix and acceptance evidence |
+| --- | --- | --- |
+| Most Python examples offered only Copy, including a histogram that referenced earlier cells | P1 · conversion, trust | All 146 existing examples now run in place, with another 32 runnable explanations for the new exercises. A learner can run the histogram first. The worker prepares its series, loads the real CSV, and draws four bars with heights 1, 4, 2, 1. Figures and output files come from the executed code. [Actual Matplotlib output](assets/course-python-plot.jpg) |
+| A full-size calendar chart took learners out of the lesson | P1 · conversion | The figure opens in a native dialog with a visible close button. Escape and browser Back also dismiss it. The selected data, position and keyboard focus return to the lesson. [Calendar viewer](assets/course-calendar-viewer.jpg) · [Phone](assets/course-calendar-phone.jpg) |
+| Inspecting a bin required finding a control below the plot | P2 · understanding | Hover reads the mark directly. Click or tap to pin a reference, then inspect another mark to see the signed difference. Keyboard users can use arrows and Enter or use the labeled selector and button. Moving from the four-receipt bin to the two-receipt bin shows a difference of −2. [Pinned comparison](assets/course-histogram-inspect.jpg) |
+| Later figures were presented as images, including examples meant to teach scale and uncertainty | P2 · understanding, trust | All nine original chart assets, used in ten places, now have chart-specific controls or receipt inspection. The additional period-filtered chart shares that interaction. The NumPy diagram lets the learner inspect the addends of each row or column. A missing date, a confirmed zero and a pending order have distinct labels. [Axis comparison](assets/course-axis-comparison.jpg) · [Pending orders](assets/course-eda-confirmed.jpg) · [NumPy axes](assets/course-numpy-inspect.jpg) |
+| Reading a worked answer asked little of the learner | P2 · understanding, conversion | Sixteen two-stage activities let learners build a sequence, choose rows or cells, or predict a number. Incorrect answers give a clue, solved rounds explain the result and each round has an editable Python verification. [Sequence on a phone](assets/course-sequence-phone.jpg) |
+
+**Verification.** The browser suite ran 178 default examples: 146 original examples and 32 new exercise solutions. All 32 practice rounds accepted the intended answer after an incorrect attempt. The runs rendered nine Matplotlib figures and generated four files. In a separate export check the histogram downloaded as a valid 14,035-byte PNG. Real mouse movement exercised all eleven chart placements. A phone tap pinned a histogram bin and showed a −2-order difference for the next bin. The seven repository tests passed. All 1,174 local references and 734 fragments resolved across 20 pages. [Repeatable browser checks](../../tests/browser/course.cjs) · [Release audit skill](../../.agents/skills/release-design-audit/SKILL.md)
+
+**Independent design review.** Gemini 4 Neon High proposed pin-to-compare and exercises that ask for a prediction before a learner changes one condition. It scored the first course-wide implementation **8.7/10**. After we added an anchored readout and PNG download to Python figures and a horizontal reference line to pinned charts, it scored the final design **9.1/10**. Gemini inspected the screenshots and considered the supplied test results. We ran the browser tests separately. [Python result](assets/course-python-plot.jpg) · [Chart comparison](assets/course-histogram-inspect.jpg) · [Phone theme control](assets/course-home-dark-phone.jpg) · [Phone sequence exercise](assets/course-sequence-phone.jpg)
+
+The measurements below describe a software walkthrough. A first run of Python needs network access to load the interpreter and its packages. The guided practice works without those downloads. We have no measured learner completion rate or learning gain.
+
+## Earlier interactive release
 
 The [first design PR](https://github.com/kuromi1kow/braincode-data-science/pull/1) established the first-lesson route. This follow-up lets a learner edit and run the example on the page. It also turns the café figures into views of the eight orders in the course CSV. The baseline findings and first-revision captures below remain the historical review.
 
@@ -22,7 +40,7 @@ The [first design PR](https://github.com/kuromi1kow/braincode-data-science/pull/
 
 **Execution checks.** The final local build executed all 33 default cells through their browser buttons. The 31 walkthroughs matched their authored output, including NumPy and pandas. The two advanced cells read the real dirty and clean CSVs and returned two rows for C03 and 2,200 ₸ for the selected day. Separate checks covered matched and mismatched predictions, division by zero, stopping a run, the five-second execution limit and running again. A run without a trailing newline was checked during refinement. The worker loads Pyodide on the first Run. Packages load in the exercises that use them. Network access is required on a cold start. A simulated runtime outage showed recovery text. With course JavaScript blocked, the original chart, code, answer disclosure and notebook links remained available. A nested-path preview also ran the CSV example successfully. [Pyodide worker documentation](https://pyodide.org/en/stable/usage/webworker.html)
 
-**Scope.** Multi-cell notebooks, assignments and plotting scripts with shared setup still open in Colab or Jupyter. Five repository tests passed. The link checker found all 1,096 local references and 686 fragments across 20 pages. These checks establish behavior in the tested browser. Learner comprehension and completion rates require observation with actual students.
+**Scope of the earlier release.** At that point multi-cell notebooks, assignments and plotting scripts with shared setup still opened in Colab or Jupyter. Five repository tests passed. The link checker found all 1,096 local references and 686 fragments across 20 pages. These checks establish behavior in the tested browser. Learner comprehension and completion rates require observation with actual students.
 
 **Design consultation.** Before implementation, Gemini 4 Neon High suggested prediction-to-output comparison, a linked café receipt ledger, and a step-by-step replay of a pandas transformation. The first two are in this revision. Replaying filter → group → plot is a recommendation for instructor review. The first screenshot review scored 8.4/10 and prompted clearer mismatch feedback, line numbers on longer cells, visible multiplicity on the scatter chart and a mobile contents revision. Gemini scored the final eight-screenshot review **8.5/10**. It credited the fixed-scale comparison, visible overlapping orders and expected-versus-actual feedback. Its leading follow-up was syntax highlighting and easier touch editing for longer pandas cells. Observe beginners using those cells before expanding the editor. The score is a model review of images and reported checks.
 
@@ -161,18 +179,18 @@ Each pair is an entry-viewport screenshot. The journey table above links to the 
 
 Ranked by likely effect on a first-time or returning learner. The order is a design judgment. The evidence does not establish conversion lift.
 
-1. **P1 · conversion · 02, fixed.** The first action sent students to Colab before they had a question. The learner can now predict an answer, check it and then open the matching notebook.
-2. **P1 · conversion · 01, fixed.** The original home made a beginner choose a route through the course. A named first-lesson button removes that decision.
-3. **P1 · conversion · 03, fixed.** Late-course lectures occupied the only visible syllabus path on a phone. Lesson one and search now precede the cohort plan.
-4. **P2 · conversion · 09, fixed.** After the first lesson, action order varied across templates. Each numbered lesson now leads with an on-page example or lab.
-5. **P2 · conversion · 12, open.** A learner who checks an answer can still hesitate over what counts as finishing the session. Prototype one explicit finish criterion and have learners demonstrate it.
+1. **P1 · conversion, fixed.** A learner could read the plotting code and still have to switch tools to run it. Every displayed example now has a Run button and appropriate setup.
+2. **P1 · conversion, fixed.** Opening a lesson figure could strand the learner on a raw image. The in-page viewer restores the same lesson and control.
+3. **P1 · conversion, fixed.** The original home and syllabus made beginners decide where to start. The first lesson now has a named entry point on both.
+4. **P2 · understanding and conversion, fixed.** Reading a reveal could pass for practice. All sixteen teaching pages now have a two-stage exercise with feedback.
+5. **P2 · conversion, open.** Completing a local exercise gives clear feedback. Knowing when the wider course session or homework is complete still depends on reading several sections. Ask beginners to demonstrate where they would stop, then test one explicit finish criterion.
 
 ## Five quick wins fixable today
 
 | Priority and outcome | Change | Status and check |
 | --- | --- | --- |
-| P1 · conversion · 01 | Name the first lesson on the home button. | Applied. Opened lesson one in one navigation. |
-| P2 · trust · 04 | Put the Jupyter download beside the Colab setup instructions. | Applied. The file resolves and its first cell produced the displayed answer. |
-| P2 · understanding · 06 | Give beginners one starting book and fold the title index. | Applied. The first book moved up roughly 262 px on mobile. |
-| P2 · trust · 07 | Explain the missing-folder case and offer the public syllabus. | Applied. Both destinations are visible beside the folder list. |
-| P3 · understanding · 11 | Tell students what number to enter when a simulated amount is invalid. | Applied. Entering a negative number names the valid lower bound. |
+| P1 · conversion | Put Run on the plotting example learners actually try. | Applied across all Python examples. The histogram runs from a fresh lesson. |
+| P1 · conversion | Put a labeled X in the enlarged chart. | Applied. Close, Escape and Back restore the lesson. |
+| P2 · understanding | Show the receipts behind a hovered histogram bin. | Applied. The 500–999 ₸ bin identifies C03, C04, C05 and C07. |
+| P2 · trust | Label uncertainty on the plot. | Applied. 27 November has no observation, and the two pending orders on 26 November have no confirmed amounts. |
+| P2 · understanding | Offer a hint and a retry before showing a worked solution. | Applied to all 32 practice rounds. The feedback names an extra selection or points to the relevant rule. |
