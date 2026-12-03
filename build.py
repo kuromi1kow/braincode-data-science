@@ -27,8 +27,15 @@ def p(text):
     return '<p>'+prose(text)+'</p>'
 def listing(items,kind="ul"):
     return f'<{kind} class="exercise">'+''.join('<li>'+prose(x)+'</li>' for x in items)+f'</{kind}>'
-def code(source):
-    return '<div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>'+e(source.rstrip())+'</code></pre></div>'
+def code(source, *, runnable=False, prediction=False, dataset=None, packages=''):
+    options = ''
+    if runnable:
+        options = f' data-run-python data-packages="{e(packages)}"'
+        if prediction:
+            options += ' data-prediction'
+        if dataset:
+            options += f' data-file="../data/{e(dataset)}"'
+    return f'<div class="codebox"{options}><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>'+e(source.rstrip())+'</code></pre></div>'
 def reveal(label,body):
     return '<details><summary>'+e(label)+'</summary>'+body+'</details>'
 def lesson_url(i):
@@ -51,7 +58,9 @@ def section_lead(paths, anchor):
 
 def chart_figure(figure):
     path = '../' + e(figure['path'])
-    return (f'<figure class="lecture-chart"><a href="{path}">'
+    kind = Path(figure['path']).stem.removeprefix('cafe-')
+    interaction = f' data-cafe-chart="{kind}"' if kind in {'daily', 'categories', 'histogram', 'scatter'} else ''
+    return (f'<figure class="lecture-chart"{interaction}><a href="{path}">'
             f'<img loading="lazy" width="1120" height="640" src="{path}" alt="{e(figure["alt"])}"></a>'
             f'<figcaption>{e(figure["caption"])}</figcaption></figure>')
 
@@ -170,7 +179,7 @@ def lesson(i,t):
                + link(COLAB+t['notebook'], 'Блокнот в Colab', 'lesson-text-link'))
     shortcuts = lesson_shortcuts([item for item in (link('#practice', 'К заданиям'), worked_link, homework_link) if item])
     if i == 0:
-        intro = 'Прочитайте две строки Python, предскажите результат и сверьте ответ здесь же. Затем повторите пример в Google Colab.'
+        intro = 'Предскажите, что напечатают две строки Python. Запустите их прямо здесь, измените одно число и проверьте себя ещё раз.'
     else:
         intro = t['summary']
     body = ('<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')
@@ -209,13 +218,15 @@ def lesson(i,t):
         prompt = w['intro']
         answer = '<pre class="out">'+e(w['output'])+'</pre>'+p(w['explain'])
         if i == 0 and number == 1:
-            prompt = 'Какой текст появится первым? Какое число будет во второй строке? Прочитайте код и сверьте свой ответ.'
-            answer += (p('Теперь откройте блокнот, запустите первую ячейку с кодом через Shift + Enter и сравните результат.')
+            prompt = 'Какой текст появится первым? Какое число будет во второй строке? После запуска замените 8 на 18 и проверьте, какая строка изменится.'
+            answer += (p('Это вывод исходного примера. В блокноте можно сохранить свой вариант и перейти к следующим заданиям.')
                        +link(COLAB+t['notebook'], 'Повторить в Google Colab', 'btn primary')+' '
                        +link('../notebooks/'+t['notebook'], 'Скачать для Jupyter', 'btn', download=True))
         elif i == 0 and number == 2:
             prompt = 'Покупатель взял три бутылки воды по 200 тенге и сэндвич за 650. Прочитайте выражение и предскажите сумму до запуска.'
-        samples+=f'<h3 id="example-{number}">'+e(w['title'])+'</h3>'+p(prompt)+code(w['code'])+reveal('Показать вывод и объяснение',answer)
+        cell = code(w['code'], runnable=True, prediction=(number == 1),
+                    packages={8: 'numpy', 9: 'pandas'}.get(i, ''))
+        samples+=f'<h3 id="example-{number}">'+e(w['title'])+'</h3>'+p(prompt)+cell+reveal('Показать вывод и объяснение',answer)
     if more_examples:
         samples += pandas_workthrough(more_examples, t['dataset'])
     body+=section('code','Код по шагам',p('Перед запуском прочитайте пример и запишите, что появится на экране. Затем откройте вывод под кодом и сравните со своим ответом.')+subsection_index(sample_links, 'Примеры в разделе')+samples+simulator(i))
@@ -408,7 +419,16 @@ def prepared_lesson(i, topic):
         parts.append(section(anchor, chapter['title'], ''.join(content)))
         if explorer and anchor == explorer['after']:
             render = {'order-check': order_check, 'revenue-by-day': revenue_by_day}[explorer['anchor']]
-            parts.append(section(explorer['anchor'], explorer['title'], render()))
+            dataset = guide['dataset']
+            if explorer['anchor'] == 'order-check':
+                task = 'Проверьте в Python, сколько раз заказ C03 встречается в исходном CSV. Затем подставьте другой номер.'
+                experiment = 'print(sum(row["id"] == "C03" for row in orders))'
+            else:
+                task = 'Вычислите выручку за 25 ноября в Python. Замените дату и сравните результат с графиком.'
+                experiment = 'day = "2026-11-25"\nprint(sum(int(row["total"]) for row in orders if row["date"] == day))'
+            source = f'import csv\n\nwith open("{dataset}", encoding="utf-8") as file:\n    orders = list(csv.DictReader(file))\n\n{experiment}'
+            parts.append(section(explorer['anchor'], explorer['title'], render() + p(task)
+                                 + code(source, runnable=True, dataset=dataset)))
 
     book_reading = ''.join(book_discussion(item, n) for n, item in enumerate(guide['reading'], 1))
     parts.append(section('book-text','Из книг · применяем к данным кафе',book_reading+

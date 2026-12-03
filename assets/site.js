@@ -15,6 +15,7 @@ if (tools) {
   const filters = [...tools.querySelectorAll("[data-module]")];
   const reset = document.querySelector("#reset-search");
   const status = document.querySelector("#found");
+  const catalogCount = status.textContent;
   const normalize = text => text.toLocaleLowerCase("ru").replaceAll("ё", "е").replace(/[()№#]/g, " ").replace(/\s+/g, " ").trim();
   function queryTerms(query) {
     const words = query.match(/(?:слайд|лекция|занятие) \d+|\S+/g) || [];
@@ -98,8 +99,11 @@ if (tools) {
       total += matches;
     }
     for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.module === selected));
+    const chosen = filters.find(button => button.dataset.module === selected);
+    tools.querySelector(".module-picker summary span").textContent = selected ? " · " + chosen.textContent : "";
     reset.hidden = !field.value && !selected;
-    status.textContent = total ? "Материалов: " + total : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
+    status.textContent = !query && !selected ? catalogCount :
+      total ? "Найдено материалов: " + total : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
   }
   function saveFilters() {
     applyFilters();
@@ -126,6 +130,7 @@ if (tools) {
     field.focus();
   });
   tools.hidden = false;
+  tools.querySelector(".module-picker").open = window.matchMedia("(min-width: 801px)").matches;
   restoreFilters();
   window.addEventListener("pageshow", restoreFilters);
   window.addEventListener("popstate", restoreFilters);
@@ -193,15 +198,19 @@ document.querySelectorAll(".codebar button").forEach(button => {
   button.hidden = false;
   button.addEventListener("click", async () => {
     const code = button.closest(".codebox").querySelector("code");
+    const editor = button.closest(".codebox").querySelector(".python-editor");
     try {
-      await navigator.clipboard.writeText(code.textContent);
+      await navigator.clipboard.writeText(editor ? editor.value : code.textContent);
       button.textContent = "Скопировано";
     } catch {
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
+      if (editor) editor.select();
+      else {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
       button.textContent = "Код выделен";
     }
     window.setTimeout(() => { button.textContent = "Скопировать"; }, 2200);
@@ -320,6 +329,17 @@ function addSectionLinks(points) {
 
 if (chapterNav.length) {
   const article = document.querySelector(".reading");
+  for (const [, section] of chapterNav) {
+    const back = document.createElement("a");
+    back.className = "return-to-outline";
+    back.href = "#section-index";
+    back.textContent = "↑ К содержанию";
+    back.addEventListener("click", () => {
+      sectionMenu.open = true;
+      sectionMenu.querySelector("summary").focus({preventScroll:true});
+    });
+    section.append(back);
+  }
   const points = document.body.dataset.page === "lesson"
     ? [...article.querySelectorAll("section[id], .unit[id], h3[id], h4[id]")] : [];
   if (points.length) addSectionLinks(points);
