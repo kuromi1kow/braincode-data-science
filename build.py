@@ -28,7 +28,7 @@ def p(text):
 def listing(items,kind="ul"):
     return f'<{kind} class="exercise">'+''.join('<li>'+prose(x)+'</li>' for x in items)+f'</{kind}>'
 def code(source):
-    return '<div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода">Скопировать</button></div><pre><code>'+e(source.rstrip())+'</code></pre></div>'
+    return '<div class="codebox"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>'+e(source.rstrip())+'</code></pre></div>'
 def reveal(label,body):
     return '<details><summary>'+e(label)+'</summary>'+body+'</details>'
 def lesson_url(i):
@@ -127,7 +127,10 @@ def simulator(i):
     return ''
 def setup(i):
     if i==0:
-        return '<div class="notes"><strong>Первый запуск в Colab</strong>'+p('Нажмите «Открыть в Colab», затем кнопку подключения к среде. Запускайте ячейки по очереди через Shift + Enter. Для редактирования и сохранения выберите в меню «Файл» пункт сохранения копии на Диске. Если работаете в Jupyter, скачайте .ipynb по соседней ссылке.')+'</div>'
+        return ('<div class="notes"><strong>Первый запуск в Google Colab</strong>'
+                +p('Откройте блокнот и подключитесь к среде Python. Запустите первую ячейку сочетанием Shift + Enter. Чтобы сохранить свою работу, выберите в меню «Файл» пункт сохранения копии на Диске.')
+                +link(COLAB+course[i]['notebook'], 'Открыть блокнот в Colab')+' · '
+                +link('../notebooks/'+course[i]['notebook'], 'Скачать блокнот для Jupyter', download=True)+'</div>')
     if i==7:
         return '<div class="notes">'+link('../data/sales.csv','Скачать учебный sales.csv')+p('В основном блокноте первая ячейка готовит такой же файл в папке braincode_practice. Его путь доступен как DATA / "sales.csv". В нём две корректные продажи и строка с ценой bad.')+'</div>'
     if i==8:
@@ -146,17 +149,34 @@ def dataset_details(filename):
             + reveal('Посмотреть исходные строки', table + p('Тире в таблице обозначает пустое поле CSV.')) + '</div>')
 
 
+def lesson_shortcuts(links):
+    nav = '<nav class="lesson-shortcuts" aria-label="Материалы занятия">'+''.join(links)+'</nav>'
+    if len(links) == 1:
+        return nav
+    return '<details class="extra-materials"><summary>Задания и материалы</summary>'+nav+'</details>'
+
+
 def lesson(i,t):
     case=cases[f'{i:02}']; primer=primers[i]; num=i+1
     paths = section_paths.get(t['slug'], {})
     more_examples = section_examples.get(t['slug'], {}).get('code', [])
     assignment = t.get('exercise_collection')
-    homework_link = link('#numpy-homework', 'ДЗ · 100 упражнений', 'btn') if assignment else ''
+    homework_link = link('#numpy-homework', 'ДЗ · 100 упражнений') if assignment else ''
     homework_nb = t.get('homework_notebook')
     if homework_nb:
-        homework_link = link('#homework', 'К домашней работе', 'btn')
-    worked_link = link('#orders-walkthrough', 'Разобрать CSV по шагам', 'btn') if more_examples else ''
-    body='<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')+f' &nbsp;/&nbsp; Занятие {num:02}</div><h1>'+e(t['title'])+'</h1><p class="intro">'+e(t['summary'])+'</p><div class="actions">'+link(COLAB+t['notebook'],'Открыть в Colab','btn primary')+worked_link+link('#practice','К практике','btn')+homework_link+'</div></header>'
+        homework_link = link('#homework', 'Домашняя работа')
+    worked_link = link('#orders-walkthrough', 'Разобрать CSV по шагам') if more_examples else ''
+    actions = (link('#example-1', 'Разобрать пример', 'btn primary')
+               + link(COLAB+t['notebook'], 'Блокнот в Colab', 'lesson-text-link'))
+    shortcuts = lesson_shortcuts([item for item in (link('#practice', 'К заданиям'), worked_link, homework_link) if item])
+    if i == 0:
+        intro = 'Прочитайте две строки Python, предскажите результат и сверьте ответ здесь же. Затем повторите пример в Google Colab.'
+    else:
+        intro = t['summary']
+    body = ('<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')
+            +f' &nbsp;/&nbsp; Занятие {num:02}</div><h1>'+e(t['title'])+'</h1><p class="intro">'
+            +e(intro)+'</p><div class="actions">'+actions+'</div>'
+            +shortcuts+'</header>')
     titles=[('start','С чего начать'),('book-text','Из книги'),('case','Разбор задачи'),('deeper','Подробный разбор'),('code','Код по шагам'),('workshop','Лаборатория'),('practice','Практика и ДЗ'),('quiz','Самопроверка'),('reading','Что почитать')]
     bridge = transition_section(i)
     if bridge:
@@ -186,7 +206,16 @@ def lesson(i,t):
         sample_links.append(('orders-walkthrough', 'От выгрузки до отчёта по городам'))
     samples=''
     for number, w in enumerate(walks[i], 1):
-        samples+=f'<h3 id="example-{number}">'+e(w['title'])+'</h3>'+p(w['intro'])+code(w['code'])+reveal('Показать вывод и объяснение','<pre class="out">'+e(w['output'])+'</pre>'+p(w['explain']))
+        prompt = w['intro']
+        answer = '<pre class="out">'+e(w['output'])+'</pre>'+p(w['explain'])
+        if i == 0 and number == 1:
+            prompt = 'Какой текст появится первым? Какое число будет во второй строке? Прочитайте код и сверьте свой ответ.'
+            answer += (p('Теперь откройте блокнот, запустите первую ячейку с кодом через Shift + Enter и сравните результат.')
+                       +link(COLAB+t['notebook'], 'Повторить в Google Colab', 'btn primary')+' '
+                       +link('../notebooks/'+t['notebook'], 'Скачать для Jupyter', 'btn', download=True))
+        elif i == 0 and number == 2:
+            prompt = 'Покупатель взял три бутылки воды по 200 тенге и сэндвич за 650. Прочитайте выражение и предскажите сумму до запуска.'
+        samples+=f'<h3 id="example-{number}">'+e(w['title'])+'</h3>'+p(prompt)+code(w['code'])+reveal('Показать вывод и объяснение',answer)
     if more_examples:
         samples += pandas_workthrough(more_examples, t['dataset'])
     body+=section('code','Код по шагам',p('Перед запуском прочитайте пример и запишите, что появится на экране. Затем откройте вывод под кодом и сравните со своим ответом.')+subsection_index(sample_links, 'Примеры в разделе')+samples+simulator(i))
@@ -197,7 +226,7 @@ def lesson(i,t):
     practice += homework_title + listing(t['homework'], 'ol') + p('Сохраните блокнот с выполненными ячейками, проверочными примерами и коротким выводом своими словами.')
     if homework_nb:
         practice += '<div class="actions">' + link(COLAB + homework_nb, 'Решать домашнюю работу в Colab', 'btn primary') + link('../notebooks/' + homework_nb, 'Скачать тетрадь для сдачи', 'btn', download=True) + '</div>'
-    practice += '<div class="actions">' + link(COLAB+t['notebook'],'Открыть практику в Colab','btn primary') + link('../notebooks/'+t['notebook'],'Скачать .ipynb','btn') + link(DRIVE,'Материалы на Google Диске','btn') + '</div>'
+    practice += '<div class="actions">' + link(COLAB+t['notebook'],'Открыть практику в Colab','btn primary') + link('../notebooks/'+t['notebook'],'Скачать блокнот .ipynb','btn', download=True) + link(DRIVE,'Материалы на Google Диске','btn') + '</div>'
     if str(num) in folders:
         practice+='<div class="actions">'+link(folders[str(num)],f'Папка занятия {num} на Диске','btn')+'</div>'
     if num==2:
@@ -348,11 +377,11 @@ def prepared_lesson(i, topic):
     header = ('<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')+
               f' &nbsp;/&nbsp; Занятие {i+1:02} · {e(topic["week"])}</div><h1>{title}</h1>'+
               '<p class="intro">'+e(topic['summary'])+'</p>'+
-              '<div class="actions">'+link('#'+opening,'Начать лекцию','btn primary')+
-              link(COLAB+topic['notebook'],'Открыть в Colab','btn')+link(topic['presentation_url'],'Открыть слайды','btn')+'</div>'+
-              '<nav class="lesson-shortcuts" aria-label="Материалы лекции">'+
-              (link('#'+explorer['anchor'],'Практика на странице') if explorer else '')+
-              link('#book-text','Из книг')+link('#homework','Домашняя работа')+'</nav></header>')
+              '<div class="actions">'+(link('#'+explorer['anchor'],'Разобрать пример','btn primary') if explorer else link('#'+opening,'Начать лекцию','btn primary'))+
+              link(COLAB+topic['notebook'],'Блокнот в Colab','lesson-text-link')+'</div>'+
+              lesson_shortcuts(([link('#'+opening,'Начать лекцию')] if explorer else [])+
+                               [link(topic['presentation_url'],'Открыть слайды'), link('#book-text','Из книг'),
+                                link('#homework','Домашняя работа')])+'</header>')
     parts = [header,'<div class="layout">',section_menu(nav,reader=True),'<article class="reading">',bridge]
     for chapter in chapters:
         anchor = chapter['anchor']
@@ -499,13 +528,15 @@ def library():
     core = [book for book in books if book.get('shelf') != 'ai']
     ai = [book for book in books if book.get('shelf') == 'ai']
     ai_title = 'ИИ, NLP и глубокое обучение'
-    shortcuts = link('#ai-reading', ai_title, 'shelf-shortcut')
-    shortcuts += ''.join(link('#'+book['id'], book['title']) for book in core)
+    shortcuts = ''.join(link('#'+book['id'], book['title']) for book in core)
     body = ('<header class="library-head"><div class="eyebrow">'+link('index.html','Data Science')+
             ' &nbsp;/&nbsp; Материалы курса</div><h1>Книжная полка</h1>'
             '<p class="intro">Книги по Python, анализу данных и искусственному интеллекту. '
             'В карточках есть главы для первого чтения и вопросы для самопроверки.</p></header>'
-            '<nav aria-label="Книжная полка" class="chapter-nav">'+shortcuts+'</nav>'
+            '<nav aria-label="Книжная полка" class="shelf-nav">'+
+            link('#'+core[0]['id'], 'Начать с основ Python', 'btn primary')+
+            link('#ai-reading', ai_title, 'lesson-text-link')+
+            '<details><summary>Книги по названию</summary><div class="chapter-nav">'+shortcuts+'</div></details></nav>'
             '<div class="bookgrid">'+''.join(book_card(book, 'h2') for book in core)+'</div>'
             '<section id="ai-reading" class="ai-shelf" aria-labelledby="ai-title">'
             f'<h2 id="ai-title">{ai_title}</h2>'
@@ -523,10 +554,10 @@ def resource_links(items):
     return '<ul class="reading-list resource-list">'+''.join('<li>'+link(r['url'],r['title'])+'<span>'+prose(r['note'])+'</span></li>' for r in items)+'</ul>'
 
 def materials():
-    body='<header class="library-head"><div class="eyebrow">От преподавателя</div><h1>Материалы группы</h1><p class="intro">Здесь собраны учебные ссылки из чата. Откройте папку своего занятия, выберите тренажёр или найдите книгу для самостоятельного чтения.</p></header>'
+    body='<header class="library-head"><div class="eyebrow">Для участников группы</div><h1>Материалы группы</h1><p class="intro">Здесь преподаватель делится папками встреч и дополнительными упражнениями. Если вы учитесь самостоятельно, все основные задания есть в программе курса.</p></header>'
     side = section_menu([('group-drive','Папки занятий'), *((g['id'],g['title']) for g in resources)])
     folder_links=''.join('<li>'+link(url,f'Занятие {key} · '+course[int(key)-1]['title'])+'</li>' for key,url in folders.items())
-    drive_section=section('group-drive','Папки занятий',p('В общей папке преподаватель собирает лекции и материалы группы. Ниже — прямые ссылки на папки конкретных встреч из объявлений курса.')+link(DRIVE,'Открыть общий Google Диск','btn primary')+'<ul class="folders">'+folder_links+'</ul>'+link(GROUP_NOTEBOOK,'Открыть блокнот вводной практики по Python'))
+    drive_section=section('group-drive','Папки занятий',p('Здесь собраны папки, которыми преподаватель поделился в чате. Если папки вашего занятия ещё нет или Диск просит доступ, откройте блокнот через программу курса.')+link(CATALOG, 'Найти занятие в программе', 'btn primary')+' '+link(DRIVE,'Общая папка на Google Диске','btn')+'<ul class="folders">'+folder_links+'</ul>'+link(GROUP_NOTEBOOK,'Открыть блокнот вводной практики по Python'))
     blocks=''.join(section(g['id'],g['title'],p(g['intro'])+resource_links(g['items'])) for g in resources)
     return page('Материалы группы',body+'<div class="layout">'+side+'<article class="reading">'+drive_section+blocks+'</article></div>', active='materials')
 

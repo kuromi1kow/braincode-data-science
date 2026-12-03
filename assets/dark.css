@@ -24,3 +24,7 @@
   --inline-bg: #2a393c;
   --demo-bg: #1c302e;
 }
+.course-example { background: var(--surface); }
+.course-example figcaption { color: var(--ink); background: var(--tint); }
+.course-example figcaption span { color: var(--muted); }
+.course-example img { filter: invert(.93) hue-rotate(154deg); }

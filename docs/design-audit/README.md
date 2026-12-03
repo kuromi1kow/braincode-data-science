@@ -1,0 +1,133 @@
+# BrainCode design audit
+
+**3 December 2026 · Tech Orda / BrainCode · Russian-language Data Science course**
+
+A new learner could identify the subject on the published homepage, but the main button sent them to a syllabus that promoted lessons 11 and 12. The first lesson then offered Colab before it showed what to do there. The revision gives the learner a complete first task on the site. From the homepage, choose **«Начать занятие 1»**, open the first example, predict two lines of output and reveal the answer. Colab and a downloadable notebook are available when the learner wants to run the same code.
+
+| Published homepage | Revised homepage |
+| --- | --- |
+| ![Published homepage with syllabus and weekly schedule actions](assets/before-desktop-home.jpg) | ![Revised homepage with the first lesson and an example from the course](assets/after-desktop-home.jpg) |
+
+## Evidence and scope
+
+The baseline is the successful [Pages deployment](https://github.com/kuromi1kow/braincode-data-science/deployments) of [commit b957bf6](https://github.com/kuromi1kow/braincode-data-science/commit/b957bf623a81e49b47deb40b3641f3568fd76d97). The published entry HTML matched that checkout byte for byte. The review used the actual Python-generated site served over local HTTP. All 20 published HTML routes have before-and-after screenshots from the Codex in-app browser. The matched entry viewports are 1,309 × 818 and 354 × 767 CSS pixels. Additional screenshots show interaction states. The course includes 12 numbered lessons and four independent readings. Linked notebooks, books and Google Drive folders are destinations beyond those 20 routes.
+
+**Conversion** means reaching an exercise and checking a result. Opening a notebook is a separate milestone. These rankings estimate friction from observed tasks. Learner completion rates, time on task, full keyboard or screen-reader coverage, and external account permissions would need separate measurement.
+
+## What a learner can do
+
+| Step | Observed result | Evidence |
+| --- | --- | --- |
+| 1. Decide whether to start | The new home names the language, course length and author, and shows an actual chart from lesson 12. The first button leads to lesson one. | [Mobile home](assets/after-mobile-home.jpg) |
+| 2. Find a lesson | On a 767 px-high phone viewport the original lesson-one list entry started about 1,105 px from the top. The revised syllabus offers the same lesson at about 367 px, before the cohort schedule. | [Original syllabus](assets/before-mobile-syllabus.jpg) · [Revised syllabus](assets/after-mobile-syllabus.jpg) |
+| 3. Try an example | The first lesson jumps directly to two Python statements. The learner is asked to predict the text and number. The answer disclosure shows «Заказы за день» and 20. Running the first code cell from the matching notebook locally reproduced both lines. | [Prompt](assets/after-mobile-predict.jpg) · [Answer](assets/after-mobile-answer.jpg) |
+| 4. Continue in a notebook | The link after the answer opened Google Colab with the correct notebook, 01-course-setup.ipynb. A local Jupyter download is available in the same disclosure. Verification stopped at the hosted notebook opening. | [First lesson](assets/after-mobile-01-course-setup.jpg) · [Notebook](../../notebooks/01-course-setup.ipynb) |
+| 5. Find a specific operation or resume | Searching for `drop_duplicates` returned three materials. An unmatched term showed an explanation and reset. Reset restored all 16 items. The primary home button changed to «Продолжить чтение» and returned to the saved reading section. | [Matches](assets/after-mobile-search-results.jpg) · [Empty](assets/after-mobile-empty.jpg) · [Resume](assets/after-mobile-resume.jpg) |
+| 6. Use the references and advanced practice | The book title index expanded with Enter. The materials page offers a course route when a group folder is missing. In lesson 11, selecting «На проверке» showed 2 of 11 rows. | [Books](assets/after-mobile-books.jpg) · [Materials](assets/after-mobile-materials.jpg) · [Filtered lab](assets/after-mobile-lab.jpg) |
+
+## Findings and decisions
+
+P0 means the core task is blocked with no usable alternative. P1 means serious friction on the primary journey. P2 is a secondary obstacle or a workaround that takes effort. P3 is polish. The baseline journey could be completed. No P0 was observed.
+
+| ID | Priority · affected outcome | What the learner encounters | Specific fix and acceptance check |
+| --- | --- | --- | --- |
+| 01 | P1 · conversion, understanding | The original home asks new learners to choose a catalogue or a week near the end of the course. Neither button says where to start. [Before](assets/before-mobile-home.jpg) | **Applied.** Put «Начать занятие 1» first, «Вся программа» second and the dated cohort plan below. The primary link opens lesson one in a single navigation. [After](assets/after-mobile-home.jpg) |
+| 02 | P1 · conversion, trust | Lesson one's strongest action opens another service before the learner has a question or a success condition. «К практике» jumps to a section combining classwork and homework. [Entry](assets/before-mobile-01-course-setup.jpg) · [Practice](assets/before-mobile-first-practice.jpg) | **Applied.** Put a prediction task first. Reveal the expected output, explanation and matching notebook at the decision point. A learner can check their first answer within three activations from home. [Result](assets/after-mobile-answer.jpg) |
+| 03 | P1 · conversion | The syllabus says lessons are sequential while visually prioritizing the week's advanced lectures, a search box and eight filters above lesson one. [Before](assets/before-mobile-syllabus.jpg) | **Applied.** Add a named lesson-one link immediately before the week plan. It is visible in the first phone viewport. [After](assets/after-mobile-syllabus.jpg) |
+| 04 | P2 · trust, conversion | Lesson one's setup text promises a nearby Jupyter download. Its only local notebook link was in practice, measured about 17,166 px down the narrow page, without a download attribute. [Original lesson](assets/before-desktop-01-course-setup.jpg) | **Applied.** Link the correct .ipynb beside the setup instructions and inside the revealed first answer. Add native download behavior to standard lesson practice links. Verify the destination exists and the first cell matches the example. |
+| 05 | P2 · understanding, trust | A generic illustration and the title “Data Science” leave visitors to infer what they will make. The author appears in the footer. [Before](assets/before-desktop-home.jpg) | **Applied.** Name Python, show the actual café-revenue figure with its lesson link, and identify the author beside the start controls. The chart link resolves to the section explaining it. [After](assets/after-desktop-home.jpg) |
+| 06 | P2 · conversion, understanding | Eight book-title shortcuts compete with the beginner path. An advanced AI shelf is the strongest shortcut. The first book starts about 787 px down the narrow page. [Before](assets/before-mobile-books.jpg) | **Applied.** Choose the introductory Python book as the first action. Keep the AI shelf accessible and place the title index in a native disclosure. The first book now starts at about 525 px. [After](assets/after-mobile-books.jpg) |
+| 07 | P2 · trust, conversion | Materials lists Drive folders for lessons 2–7 and 11–12. Someone looking for 1 or 8–10 has to guess whether a file, permission or lesson is missing. [Before](assets/before-desktop-materials.jpg) | **Applied.** Explain the list's source. Offer the public syllabus next to the shared Drive. A learner can retrieve a course notebook even when a folder is unavailable. [After](assets/after-desktop-materials.jpg) |
+| 08 | P2 · trust | The mobile partner credit extended about 19 px into the theme button's hit area at 354 px wide. Every page inherits this header. [Before](assets/before-mobile-materials.jpg) | **Applied.** Stack the credit beneath BrainCode on small screens. The measured right edge of the credit moved to 154 px, before the new button at 205 px. [After](assets/after-mobile-materials.jpg) |
+| 09 | P2 · conversion | In long lessons the same treatment is used for entering Colab, navigating on-page and opening a separate assignment. Students must learn the arrangement again in later lesson templates. [Lesson 10](assets/before-mobile-10-pandas.jpg) · [Lesson 11](assets/before-mobile-11-data-cleaning.jpg) | **Applied.** The primary action in all 12 numbered lessons now stays on-site. Ten open a worked example and two open a data lab. Colab is secondary. Group assignments, slides and lecture entry in a native disclosure when the lesson has several shortcuts. [Lesson 10](assets/after-mobile-10-pandas.jpg) · [Lesson 11](assets/after-mobile-11-data-cleaning.jpg) |
+| 10 | P2 · conversion | The published syllabus held search and filter state in memory. A shared syllabus URL can land a classmate in the entire catalogue. [Filtered state](assets/after-mobile-search-results.jpg) | **Applied.** Preserve query and module in the URL, alongside the existing build version and anchor. Reloading a query restored its three results. Reset cleared the state and returned all 16 materials. |
+| 11 | P3 · understanding | The negative-input message in the educational delivery-fee simulator describes an error without naming a valid replacement. A preset does recover the example. [Invalid example](assets/before-mobile-invalid.jpg) | **Applied.** A negative value now asks for a whole amount from zero. Clearing the field prompts for an integer. Choosing the 5,000 preset restores the 500 ₸ teaching example. [Corrective message](assets/after-mobile-invalid.jpg) |
+| 12 | P2 · conversion, understanding | A learner can reveal a correct answer and return to a reading position, but the finish condition for a whole session is still “save a notebook and write a conclusion.” The site gives no explicit signal that the learner is ready for the next lesson. [Practice](assets/before-mobile-first-practice.jpg) | **Recommended.** Pilot a short instructor-approved completion check in lesson one, then make its last action the next lesson. Have a new learner explain what they finished before expanding this to the curriculum. |
+| 13 | P2 · trust | With scripts unavailable, the course text and native disclosures work. Some simulator controls still look actionable. [Script-failure test](assets/after-desktop-without-js.jpg) | **Partly applied.** Show code-copy and theme buttons only after their handlers are installed. Extend that behavior to the remaining simulation controls and provide a static worked output. |
+| 14 | P3 · trust | On the first revision the homepage chart retained its white plot background in dark mode, while the surrounding reader was dark. | **Applied.** Adapt the chart frame and plot to the selected palette. Dates, units, points and alternative text remain available. [Dark homepage](assets/after-desktop-dark-home.jpg) |
+| 15 | P2 · conversion | A returning reader saw “Start lesson 1” as the primary action and a separate resume link below it. | **Applied.** Reuse the primary button for the saved lesson, with the reading location below. The initial visit still starts lesson one. [First visit](assets/after-mobile-home.jpg) · [Return visit](assets/after-mobile-resume.jpg) |
+| 16 | P3 · understanding, trust | The original theme switch uses text glyphs in a circular outline. The small crescent is hard to recognize and the result of pressing it is unclear. [Original header](assets/before-mobile-home.jpg) | **Applied.** Replace the glyphs with Lucide sun and moon icons and an explicit Russian destination label. The control has a 44 px minimum height and retains the theme across routes. [Light-mode control](assets/theme-control-light.jpg) · [Dark-mode control](assets/theme-control-dark.jpg) |
+| 17 | P2 · conversion | Even after promoting the first lesson, the search box and eight module filters consume much of the mobile syllabus. The ordinary list starts below the first screen. [Syllabus](assets/after-mobile-syllabus.jpg) | **Recommended.** Prototype a collapsed module picker under the visible query field. Compare time to the first matching lesson for browsing and search tasks before adopting it. |
+| 18 | P3 · understanding | Shortcuts across independent readings still present Colab as an outlined button. On narrow screens the home actions can wrap to different widths, and the year can sit on a line by itself in a lesson date. [Reading](assets/after-mobile-numpy-2.jpg) · [Date](assets/after-mobile-11-data-cleaning.jpg) | **Recommended.** Reuse the secondary notebook link style on readings, align wrapped home controls at the narrow breakpoint and group the date with its year. Verify at 320 and 354 px. |
+| 19 | P3 · understanding | In dark mode, code bodies and the surrounding reader have similar backgrounds. [Dark exercise](assets/after-mobile-dark-exercise.jpg) | **Recommended.** Give the code panel a subtle outline in dark mode, then check the reading boundary around multiline examples. |
+
+## Loading, recovery and accessibility
+
+- **Slow loading.** A local fault-injection server delayed the figure response four seconds. While its image was incomplete, the browser reserved its aspect-ratio height and the start link was available. No blocking spinner appeared. [Loading state](assets/after-desktop-loading.jpg)
+- **Script failure.** With the same static files and JavaScript responses returning HTTP 503, all 16 syllabus items remained available, search stayed hidden, and Enter opened the native first-answer disclosure. [First answer without scripts](assets/after-desktop-without-js.jpg)
+- **Narrow layouts.** The revised routes were checked again at 320 CSS px. All 20 reported a document width of 320 px and the theme control ended at 308 px. Code and data tables can still scroll inside their own containers. [320 px materials](assets/after-320-materials.jpg)
+- **Keyboard and status.** Enter operated the books index and answer disclosure. Search announced match counts through a status element and reset returned focus to the input. Primary controls and disclosures use native links, buttons and details. The audit did not include a full assistive-technology session. [Keyboard answer](assets/after-mobile-answer.jpg) · [Original empty state](assets/before-mobile-search-empty.jpg) · [Revised recovery](assets/after-mobile-empty.jpg)
+- **Theming and touch.** The new theme switch names the destination and keeps its setting across navigation. A mobile lesson now gives one example button, one notebook link and a disclosure for secondary resources. [Dark home](assets/after-mobile-dark-home.jpg) · [Dark exercise](assets/after-mobile-dark-exercise.jpg) · [Open lesson resources](assets/after-mobile-lesson-resources.jpg)
+- **Trust worth preserving.** Book records credit authors and identify language and edition. Lesson examples include source material, data and expected outputs. The course can teach a first example locally before requiring a notebook service. [Bookshelf](assets/after-desktop-books.jpg) · [First exercise](assets/after-mobile-predict.jpg)
+
+## Implementation and repeatability
+
+The changes live in the shared templates and site assets. Rebuilding regenerates the static pages and their versioned navigation. All three catalogue and lesson-entry tests passed, including a regression check for an on-page primary action in every numbered lesson. The route checker resolved 1,082 local references, including 686 fragments, across the revised site. The corresponding baseline counts were 1,027 and 674. This check covers local destinations, including notebook files. The hosted Colab notebook was opened separately.
+
+```sh
+python3 build.py
+python3 -m unittest discover -s tests -v
+python3 .agents/skills/release-design-audit/scripts/check_links.py .
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Run the [release audit skill](../../.agents/skills/release-design-audit/SKILL.md) against each shipped revision. The review used [Superfuture's design rubric](https://github.com/Superfuture/design-review) and [Vercel's interface and writing guidelines](https://github.com/vercel-labs/agent-skills). The complete Vercel collection and Superfuture skill were installed in the local checkout. The public changeset carries the reusable audit skill and its local-link checker.
+
+## Independent design review
+
+Gemini 4 Neon High (`gemini-4-neon-high` via `agy`) scored three successive local designs. The request was to reach at least 8/10 within three retries. The third score met that threshold after two revisions.
+
+| Pass | Score | Design changes and evidence |
+| --- | --- | --- |
+| 1 | 7.5/10 | Direct lesson entry and an on-page answer worked. The reviewer flagged different primary actions in later lessons, the bright dark-mode chart and apparent cropping in some mobile evidence. |
+| 2 | 7.6/10 | Aligned the numbered lessons around an on-page example, adapted the plot for dark mode and moved the cohort plan below the syllabus. Direct measurements at 320 px showed no page-wide overflow. Returning visitors still had competing start and resume actions, and several lesson headers consumed too much vertical space. |
+| 3 | **8.3/10** | Promoted resume on return, collapsed secondary lesson links, checked the viewport bounds when saving screenshots, and replaced the font glyph with labeled moon/sun controls. The reviewer inspected 18 individual captures or crops and two contact sheets. [First visit](assets/after-mobile-home.jpg) · [Return](assets/after-mobile-resume.jpg) · [Lesson resources](assets/after-mobile-lesson-resources.jpg) |
+
+This was an independent screenshot critique. Browser interaction results in this report come from the separate local walkthrough.
+
+## Screenshot index
+
+Each pair is an entry-viewport screenshot. The journey table above links to the additional interaction evidence inside these pages.
+
+| Page | Original desktop | Original mobile | Revised desktop | Revised mobile |
+| --- | --- | --- | --- | --- |
+| [Анализ данных на Python](../../index.html) | [Before](assets/before-desktop-home.jpg) | [Before](assets/before-mobile-home.jpg) | [After](assets/after-desktop-home.jpg) | [After](assets/after-mobile-home.jpg) |
+| [Программа занятий](../../lessons/index.html) | [Before](assets/before-desktop-syllabus.jpg) | [Before](assets/before-mobile-syllabus.jpg) | [After](assets/after-desktop-syllabus.jpg) | [After](assets/after-mobile-syllabus.jpg) |
+| [Книжная полка](../../books.html) | [Before](assets/before-desktop-books.jpg) | [Before](assets/before-mobile-books.jpg) | [After](assets/after-desktop-books.jpg) | [After](assets/after-mobile-books.jpg) |
+| [Материалы группы](../../materials.html) | [Before](assets/before-desktop-materials.jpg) | [Before](assets/before-mobile-materials.jpg) | [After](assets/after-desktop-materials.jpg) | [After](assets/after-mobile-materials.jpg) |
+| [Что такое Data Science](../../lessons/01-course-setup.html) | [Before](assets/before-desktop-01-course-setup.jpg) | [Before](assets/before-mobile-01-course-setup.jpg) | [After](assets/after-desktop-01-course-setup.jpg) | [After](assets/after-mobile-01-course-setup.jpg) |
+| [Python с нуля](../../lessons/02-python-types.html) | [Before](assets/before-desktop-02-python-types.jpg) | [Before](assets/before-mobile-02-python-types.jpg) | [After](assets/after-desktop-02-python-types.jpg) | [After](assets/after-mobile-02-python-types.jpg) |
+| [Условия и логика](../../lessons/03-conditions.html) | [Before](assets/before-desktop-03-conditions.jpg) | [Before](assets/before-mobile-03-conditions.jpg) | [After](assets/after-desktop-03-conditions.jpg) | [After](assets/after-mobile-03-conditions.jpg) |
+| [Циклы for и while](../../lessons/04-loops.html) | [Before](assets/before-desktop-04-loops.jpg) | [Before](assets/before-mobile-04-loops.jpg) | [After](assets/after-desktop-04-loops.jpg) | [After](assets/after-mobile-04-loops.jpg) |
+| [Функции](../../lessons/05-functions-scope.html) | [Before](assets/before-desktop-05-functions-scope.jpg) | [Before](assets/before-mobile-05-functions-scope.jpg) | [After](assets/after-desktop-05-functions-scope.jpg) | [After](assets/after-mobile-05-functions-scope.jpg) |
+| [Структуры данных](../../lessons/06-data-structures.html) | [Before](assets/before-desktop-06-data-structures.jpg) | [Before](assets/before-mobile-06-data-structures.jpg) | [After](assets/after-desktop-06-data-structures.jpg) | [After](assets/after-mobile-06-data-structures.jpg) |
+| [Классы и объекты](../../lessons/07-oop.html) | [Before](assets/before-desktop-07-oop.jpg) | [Before](assets/before-mobile-07-oop.jpg) | [After](assets/after-desktop-07-oop.jpg) | [After](assets/after-mobile-07-oop.jpg) |
+| [Файлы и исключения](../../lessons/08-files-errors.html) | [Before](assets/before-desktop-08-files-errors.jpg) | [Before](assets/before-mobile-08-files-errors.jpg) | [After](assets/after-desktop-08-files-errors.jpg) | [After](assets/after-mobile-08-files-errors.jpg) |
+| [Массивы NumPy](../../lessons/09-numpy.html) | [Before](assets/before-desktop-09-numpy.jpg) | [Before](assets/before-mobile-09-numpy.jpg) | [After](assets/after-desktop-09-numpy.jpg) | [After](assets/after-mobile-09-numpy.jpg) |
+| [Анализ таблиц с pandas](../../lessons/10-pandas.html) | [Before](assets/before-desktop-10-pandas.jpg) | [Before](assets/before-mobile-10-pandas.jpg) | [After](assets/after-desktop-10-pandas.jpg) | [After](assets/after-mobile-10-pandas.jpg) |
+| [Очистка данных в pandas](../../lessons/11-data-cleaning.html) | [Before](assets/before-desktop-11-data-cleaning.jpg) | [Before](assets/before-mobile-11-data-cleaning.jpg) | [After](assets/after-desktop-11-data-cleaning.jpg) | [After](assets/after-mobile-11-data-cleaning.jpg) |
+| [Визуализация данных](../../lessons/12-data-visualization.html) | [Before](assets/before-desktop-12-data-visualization.jpg) | [Before](assets/before-mobile-12-data-visualization.jpg) | [After](assets/after-desktop-12-data-visualization.jpg) | [After](assets/after-mobile-12-data-visualization.jpg) |
+| [Практикум EDA. От выгрузки кафе до вывода](../../lessons/eda-cafe.html) | [Before](assets/before-desktop-eda-cafe.jpg) | [Before](assets/before-mobile-eda-cafe.jpg) | [After](assets/after-desktop-eda-cafe.jpg) | [After](assets/after-mobile-eda-cafe.jpg) |
+| [NumPy 2. Формы, память и пропуски](../../lessons/numpy-2.html) | [Before](assets/before-desktop-numpy-2.jpg) | [Before](assets/before-mobile-numpy-2.jpg) | [After](assets/after-desktop-numpy-2.jpg) | [After](assets/after-mobile-numpy-2.jpg) |
+| [pandas 3. Объединение таблиц и сводные отчёты](../../lessons/pandas-3.html) | [Before](assets/before-desktop-pandas-3.jpg) | [Before](assets/before-mobile-pandas-3.jpg) | [After](assets/after-desktop-pandas-3.jpg) | [After](assets/after-mobile-pandas-3.jpg) |
+| [Визуализация 2. Шкалы, доли и честные сравнения](../../lessons/visualization-2.html) | [Before](assets/before-desktop-visualization-2.jpg) | [Before](assets/before-mobile-visualization-2.jpg) | [After](assets/after-desktop-visualization-2.jpg) | [After](assets/after-mobile-visualization-2.jpg) |
+
+## Five issues hurting conversion most
+
+Ranked by likely effect on a first-time or returning learner. The order is a design judgment. The evidence does not establish conversion lift.
+
+1. **P1 · conversion · 02, fixed.** The first action sent students to Colab before they had a question. The learner can now predict an answer, check it and then open the matching notebook.
+2. **P1 · conversion · 01, fixed.** The original home made a beginner choose a route through the course. A named first-lesson button removes that decision.
+3. **P1 · conversion · 03, fixed.** Late-course lectures occupied the only visible syllabus path on a phone. Lesson one and search now precede the cohort plan.
+4. **P2 · conversion · 09, fixed.** After the first lesson, action order varied across templates. Each numbered lesson now leads with an on-page example or lab.
+5. **P2 · conversion · 12, open.** A learner who checks an answer can still hesitate over what counts as finishing the session. Prototype one explicit finish criterion and have learners demonstrate it.
+
+## Five quick wins fixable today
+
+| Priority and outcome | Change | Status and check |
+| --- | --- | --- |
+| P1 · conversion · 01 | Name the first lesson on the home button. | Applied. Opened lesson one in one navigation. |
+| P2 · trust · 04 | Put the Jupyter download beside the Colab setup instructions. | Applied. The file resolves and its first cell produced the displayed answer. |
+| P2 · understanding · 06 | Give beginners one starting book and fold the title index. | Applied. The first book moved up roughly 262 px on mobile. |
+| P2 · trust · 07 | Explain the missing-folder case and offer the public syllabus. | Applied. Both destinations are visible beside the folder list. |
+| P3 · understanding · 11 | Tell students what number to enter when a simulated amount is invalid. | Applied. Entering a negative number names the valid lower bound. |

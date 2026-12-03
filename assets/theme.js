@@ -19,7 +19,8 @@
   function updateButtons() {
     if (!toggle) return;
     const dark = isDark();
-    toggle.setAttribute("aria-pressed", String(dark));
+    toggle.dataset.dark = String(dark);
+    toggle.querySelector("span").textContent = dark ? "Светлая тема" : "Тёмная тема";
     toggle.title = dark ? "Включить светлую тему" : "Включить тёмную тему";
     systemButton.setAttribute("aria-pressed", String(preference === "system"));
   }
@@ -47,6 +48,8 @@
     updateButtons();
     toggle.addEventListener("click", () => choose(isDark() ? "light" : "dark"));
     systemButton.addEventListener("click", () => choose("system"));
+    toggle.hidden = false;
+    systemButton.hidden = false;
   });
   systemDark.addEventListener("change", updateButtons);
   window.addEventListener("storage", event => {
