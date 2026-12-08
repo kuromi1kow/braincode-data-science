@@ -640,5 +640,27 @@
     "reader": "lectures/12-data-visualization",
     "notebook": "12-data-visualization.ipynb",
     "homework_notebook": "12-data-visualization-homework.ipynb"
+  },
+  {
+    "slug": "13-sql-basics",
+    "title": "SQL для анализа данных",
+    "module": "SQL",
+    "summary": "От таблицы заказов до выручки по дням. На SQLite разбираем SELECT, фильтры, сортировку, GROUP BY и HAVING.",
+    "keywords": "sql sqlite запрос база данных select from where and in order by desc limit count sum group by having distinct оплаченные заказы выручка",
+    "week": "7–13 декабря 2026",
+    "reader": "lectures/13-sql-basics",
+    "notebook": "13-sql-basics.ipynb",
+    "homework_notebook": "13-sql-basics-homework.ipynb"
+  },
+  {
+    "slug": "14-sql-joins-windows",
+    "title": "JOIN и оконные функции",
+    "module": "SQL",
+    "summary": "Соединяем заказы с клиентами, сохраняем клиентов без оплат и считаем накопительную выручку по каждому покупателю.",
+    "keywords": "sql sqlite join inner join left join on where null coalesce count over partition by order by rows unbounded preceding оконные функции рамка окна накопительная сумма",
+    "week": "7–13 декабря 2026",
+    "reader": "lectures/14-sql-joins-windows",
+    "notebook": "14-sql-joins-windows.ipynb",
+    "homework_notebook": "14-sql-joins-windows-homework.ipynb"
   }
 ]

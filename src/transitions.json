@@ -121,5 +121,27 @@
     "output": "coffee 4000\nsnack 1250\ntea 1050\nИтого 6300",
     "question": "Теперь вопрос другой. В какой день выручка была самой высокой? Что нужно изменить в таблице перед построением графика?",
     "answer": "Группируйте `total` по `date` и отсортируйте даты по хронологии. Тогда одна точка на линии будет означать выручку за один день. Наибольшая выручка была 25 ноября, 2 200 ₸. Итог по дням по-прежнему равен 6 300 ₸."
+  },
+  "13-sql-basics": {
+    "title": "От выручки по дням к SQL-запросу",
+    "previous_anchor": "revenue-by-day",
+    "previous_label": "Вспомнить, как считали дневную выручку",
+    "recap": "В визуализации мы складывали суммы по каждой дате. Теперь в заказах есть ещё и статус. Сначала отберём оплаты, затем получим одну итоговую строку на день.",
+    "step": "Запустите SQL в Python. Две оплаты за 1 декабря складываются, а отменённый заказ за 2 декабря отсеивается.",
+    "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    rows = db.execute(\"\"\"\n        WITH orders(day, amount, status) AS (\n            VALUES ('01', 1000, 'paid'), ('01', 700, 'paid'),\n                   ('02', 500, 'canceled'), ('02', 1500, 'paid')\n        )\n        SELECT day, SUM(amount) AS revenue\n        FROM orders\n        WHERE status = 'paid'\n        GROUP BY day\n        ORDER BY day\n    \"\"\").fetchall()\n    print(rows)",
+    "output": "[('01', 1700), ('02', 1500)]",
+    "question": "Какой была бы сумма за 2 декабря без WHERE?",
+    "answer": "2 000 ₸. Отменённый заказ на 500 ₸ попал бы в сумму."
+  },
+  "14-sql-joins-windows": {
+    "title": "От заказов к отчёту по клиентам",
+    "previous_anchor": "report",
+    "previous_label": "Повторить, как считали уникальных покупателей",
+    "recap": "В отчёте по заказам мы насчитали двух покупателей. Теперь добавим имена из справочника и сможем включить клиентов, у которых ещё не было оплат.",
+    "step": "Объединим два коротких списка по идентификатору. Посмотрите, какие поля SQLite вернёт клиенту без заказа.",
+    "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    rows = db.execute(\"\"\"\n        WITH customers(id, name) AS (VALUES (1, 'Алия'), (4, 'Тимур')),\n        orders(customer_id, amount) AS (VALUES (1, 1000))\n        SELECT c.name, o.amount\n        FROM customers AS c\n        LEFT JOIN orders AS o ON c.id = o.customer_id\n        ORDER BY c.id\n    \"\"\").fetchall()\n    print(rows)",
+    "output": "[('Алия', 1000), ('Тимур', None)]",
+    "question": "Что означает None в выводе Python?",
+    "answer": "Так Python показывает SQL-значение NULL. В заказах нет строки, которая соответствует Тимуру."
   }
 }

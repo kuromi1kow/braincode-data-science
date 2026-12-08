@@ -370,7 +370,7 @@ def search_targets(i, topic):
             yield lab['anchor'], lab['title'], 'интерактивная практика кафе'
         for number, entry in enumerate(guide['reading'], 1):
             yield f'book-entry-{number}', entry['title'], 'книга чтение учебник ' + entry['book']
-        yield 'practice', 'Практика и файлы занятия', 'блокнот Colab CSV'
+        yield 'practice', 'Практика и файлы занятия', 'блокнот Colab ' + guide.get('dataset', '')
         yield 'homework', 'Домашняя работа', 'дз блокнот Colab'
     else:
         primer = primers[i]
@@ -401,6 +401,10 @@ def prepared_lesson(i, topic):
     paths = section_paths.get(topic['slug'], {})
     groups = section_groups.get(topic['slug'], {})
     new_examples = section_examples.get(topic['slug'], {})
+    dataset = guide.get('dataset')
+    reading_label = guide.get('reading_label', 'Из книг')
+    slides_link = (link(topic['presentation_url'], 'Открыть слайды') if 'presentation_url' in topic
+                   else link(handouts+'slides.pptx', 'Скачать слайды', download=True))
 
     bridge = transition_section(i)
     nav = [('transition', 'Переход к теме')] if bridge else []
@@ -408,7 +412,7 @@ def prepared_lesson(i, topic):
         nav.append((chapter['anchor'], chapter['title']))
         if explorer and chapter['anchor'] == explorer['after']:
             nav.append((explorer['anchor'], explorer['title']))
-    nav += [('book-text','Из книг'),('guided-practice','Интерактивная практика'),('practice','Практика и файлы'),('homework','Домашняя работа')]
+    nav += [('book-text',reading_label),('guided-practice','Интерактивная практика'),('practice','Практика и файлы'),('homework','Домашняя работа')]
     if topic['slug'] in reading:
         nav.append(('next-reading', 'Самостоятельное чтение'))
     first = chapters[0]['anchor']
@@ -420,7 +424,7 @@ def prepared_lesson(i, topic):
               '<div class="actions">'+(link('#'+explorer['anchor'],'Разобрать пример','btn primary') if explorer else link('#'+opening,'Начать лекцию','btn primary'))+
               link('#guided-practice','Решить задачу','lesson-text-link') + link(COLAB+topic['notebook'],'Блокнот в Colab','lesson-text-link')+'</div>'+
               lesson_shortcuts(([link('#'+opening,'Начать лекцию')] if explorer else [])+
-                               [link(topic['presentation_url'],'Открыть слайды'), link('#book-text','Из книг'),
+                               [slides_link, link('#book-text',reading_label),
                                 link('#homework','Домашняя работа')])+'</header>')
     parts = [header,'<div class="layout">',section_menu(nav,reader=True),'<article class="reading">',bridge]
     for chapter in chapters:
@@ -435,20 +439,19 @@ def prepared_lesson(i, topic):
         if entries:
             content.append(subsection_index(entries))
         content.extend(p(text) for text in chapter['paragraphs'])
-        if anchor == first:
-            content.append('<p>'+link('../data/'+guide['dataset'],'Скачать '+guide['dataset'],download=True)+'</p>')
+        if anchor == first and dataset:
+            content.append('<p>'+link('../data/'+dataset,'Скачать '+dataset,download=True)+'</p>')
         level = 'h4' if chapter_groups else 'h3'
         for slide in slides:
             number = slide['number']
             if number in chapter_groups:
                 content.append(f'<h3 id="part-{number}">{e(chapter_groups[number])}</h3>')
-            content.append(lecture_slide(slide, examples, guide['dataset'], level))
-        content.extend(worked_example(step, dataset=guide['dataset']) for step in chapter_examples)
+            content.append(lecture_slide(slide, examples, dataset, level))
+        content.extend(worked_example(step, dataset=dataset) for step in chapter_examples)
         content.append('<div class="checkpoint"><strong>Проверьте себя</strong>'+p(chapter['question'])+reveal('Сверить ответ',p(chapter['answer']))+'</div>')
         parts.append(section(anchor, chapter['title'], ''.join(content)))
         if explorer and anchor == explorer['after']:
             render = {'order-check': order_check, 'revenue-by-day': revenue_by_day}[explorer['anchor']]
-            dataset = guide['dataset']
             if explorer['anchor'] == 'order-check':
                 task = 'Проверьте в Python, сколько раз заказ C03 встречается в исходном CSV. Затем подставьте другой номер.'
                 experiment = 'print(sum(row["id"] == "C03" for row in orders))'
@@ -460,14 +463,21 @@ def prepared_lesson(i, topic):
                                  + code(source, dataset=dataset)))
 
     book_reading = ''.join(book_discussion(item, n) for n, item in enumerate(guide['reading'], 1))
-    parts.append(section('book-text','Из книг · применяем к данным кафе',book_reading+
+    parts.append(section('book-text',guide.get('reading_title', 'Из книг · применяем к данным кафе'),book_reading+
                          '<h3>Документация к примерам</h3><ul>'+''.join('<li>'+link(url,label)+'</li>' for label,url in guide['sources'])+'</ul>'))
-    practice = p('Выполняйте ячейки сверху вниз. Первая ячейка создаёт учебный CSV. Для локального повторения понадобятся Jupyter и '+guide['requirements']+'.')
+    practice_intro = guide.get('practice_intro')
+    if practice_intro is None:
+        practice_intro = ('Выполняйте ячейки сверху вниз. Первая ячейка создаёт учебный CSV. '
+                          'Для локального повторения понадобятся Jupyter и '+guide['requirements']+'.')
+    practice = p(practice_intro)
     practice += '<div class="actions">'+link(COLAB+topic['notebook'],'Открыть практику в Colab','btn primary')+link('../notebooks/'+topic['notebook'],'Скачать блокнот','btn',download=True)+'</div>'
-    practice += '<ul class="reading-list">'+''.join('<li>'+item+'</li>' for item in [
+    downloads = [
         link(handouts+'slides.pptx','Скачать презентацию PowerPoint',download=True),
         link(handouts+'notes.md','Скачать конспект занятия',download=True),
-        link(folders[str(i+1)],'Студенческие материалы на Google Диске')])+'</ul>'
+    ]
+    if folder := folders.get(str(i+1)):
+        downloads.append(link(folder,'Студенческие материалы на Google Диске'))
+    practice += '<ul class="reading-list">'+''.join('<li>'+item+'</li>' for item in downloads)+'</ul>'
     parts.append(guided_practice(topic['slug']))
     parts.append(section('practice','Практика и файлы занятия',practice))
     hw = guide['homework']

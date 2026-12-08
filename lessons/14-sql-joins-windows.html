@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta id="dark-chrome" name="theme-color" content="#1b272b" media="screen and (prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Соединяем заказы с клиентами, сохраняем клиентов без оплат и считаем накопительную выручку по каждому покупателю.">
+  <title>JOIN и оконные функции · Tech Orda / BrainCode</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../assets/style.css?v=c72c78e808fe">
+  <link id="dark-palette" rel="stylesheet" href="../assets/dark.css?v=404f8c32d366" media="screen and (prefers-color-scheme: dark)">
+  <script src="../assets/theme.js?v=ec0bf41888a8"></script>
+  <script src="../assets/site.js?v=821db6a0dbb9" defer></script>
+<script defer src="../assets/guided-practice.js?v=4cd3e170b51e"></script><script defer src="../assets/figure-viewer.js?v=041c24a4be92"></script><script defer src="../assets/python-cells.js?v=82c78cf2347d" data-plot-helper="../assets/browser_plot.py?v=56229fd4e259" data-worker="../assets/python-worker.js?v=c4727a8b62d3"></script>
+</head>
+<body data-page="lesson">
+  <a class="skip" href="#content">К содержанию</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../index.html?v=8809aa9a1e4c"><strong>BrainCode</strong><span class="partners">Astana Hub · Tech Orda</span></a>
+    <nav aria-label="Навигация курса"><a href="../index.html?v=8809aa9a1e4c">Главная</a><a href="../lessons/index.html?v=8809aa9a1e4c" aria-current="location">Программа</a><a href="../books.html?v=8809aa9a1e4c">Книги</a><a href="../materials.html?v=8809aa9a1e4c">Материалы</a></nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" hidden>
+      <img class="theme-moon" src="../assets/icons/moon.svg" width="18" height="18" alt="">
+      <img class="theme-sun" src="../assets/icons/sun.svg" width="18" height="18" alt="">
+      <span>Тёмная тема</span>
+    </button>
+  </div></header>
+  <main id="content" class="wrap" tabindex="-1"><header class="lesson-head"><div class="eyebrow"><a href="index.html?v=8809aa9a1e4c">Программа</a> &nbsp;/&nbsp; Занятие 14 · 7–13 декабря 2026</div><h1>JOIN и оконные функции</h1><p class="intro">Соединяем заказы с клиентами, сохраняем клиентов без оплат и считаем накопительную выручку по каждому покупателю.</p><div class="actions"><a href="#transition" class="btn primary">Начать лекцию</a><a href="#guided-practice" class="lesson-text-link">Решить задачу</a><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/14-sql-joins-windows.ipynb" class="lesson-text-link">Блокнот в Colab</a></div><details class="extra-materials"><summary>Задания и материалы</summary><nav class="lesson-shortcuts" aria-label="Материалы занятия"><a href="../handouts/14-sql-joins-windows/slides.pptx" download>Скачать слайды</a><a href="#book-text">Чтение</a><a href="#homework">Домашняя работа</a></nav></details></header><div class="layout"><aside class="rail" id="section-index"><details class="section-menu" open>
+      <summary>Содержание<span class="current-section" aria-hidden="true"></span></summary>
+      <nav aria-label="Содержание страницы"><a href="#transition">Переход к теме</a><a href="#keys">Таблицы и ключ связи</a><a href="#joins">INNER JOIN и LEFT JOIN</a><a href="#customer-report">Отчёт по всем клиентам</a><a href="#windows">Оконная сумма и рамка</a><a href="#window-check">Проверка накопительного итога</a><a href="#book-text">Чтение</a><a href="#guided-practice">Интерактивная практика</a><a href="#practice">Практика и файлы</a><a href="#homework">Домашняя работа</a></nav>
+<div class="reader-tools" hidden>
+        <span class="smallcap">Размер текста</span>
+        <div class="type-buttons">
+          <button id="normal-type" aria-pressed="true" type="button">Обычный</button>
+          <button id="large-type" aria-pressed="false" type="button">Крупный</button>
+        </div>
+      </div></details></aside><article class="reading"><section id="transition"><h2>От заказов к отчёту по клиентам</h2><p>В отчёте по заказам мы насчитали двух покупателей. Теперь добавим имена из справочника и сможем включить клиентов, у которых ещё не было оплат.</p><p class="transition-back"><a href="13-sql-basics.html?v=8809aa9a1e4c#report">Повторить, как считали уникальных покупателей</a></p><p>Объединим два коротких списка по идентификатору. Посмотрите, какие поля SQLite вернёт клиенту без заказа.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    rows = db.execute(&quot;&quot;&quot;
+        WITH customers(id, name) AS (VALUES (1, &#x27;Алия&#x27;), (4, &#x27;Тимур&#x27;)),
+        orders(customer_id, amount) AS (VALUES (1, 1000))
+        SELECT c.name, o.amount
+        FROM customers AS c
+        LEFT JOIN orders AS o ON c.id = o.customer_id
+        ORDER BY c.id
+    &quot;&quot;&quot;).fetchall()
+    print(rows)</code></pre></div><details><summary>Сверить вывод примера</summary><pre class="out">[(&#x27;Алия&#x27;, 1000), (&#x27;Тимур&#x27;, None)]</pre></details><div class="checkpoint"><p>Что означает None в выводе Python?</p><details><summary>Сверить рассуждение</summary><p>Так Python показывает SQL-значение NULL. В заказах нет строки, которая соответствует Тимуру.</p></details></div></section><section id="keys"><h2>Таблицы и ключ связи</h2><p class="smallcap lecture-slide-range">Слайды 1–5</p><p>В <code>customers</code> одна строка соответствует клиенту, а в <code>orders</code> одна строка соответствует заказу. Свяжем их по <code>customer_id</code> и проверим, кто остаётся в отчёте.</p><p>Ячейка B0 создаёт обе таблицы в SQLite. На странице её код автоматически выполняется перед запросами занятия.</p><h3 id="slide-1">JOIN и оконные функции</h3><p>Как собрать отчёт по клиентам и увидеть накопительные суммы</p><h3 id="slide-2">Кого должен видеть отчёт?</h3><p>В справочнике четыре клиента, оплаты есть у двух</p><div class="scroll-table"><table><caption>Две единицы отчёта</caption><thead><tr><th scope="col">Кого считаем</th><th scope="col">Сколько человек</th></tr></thead><tbody><tr><td>Все в справочнике</td><td>4</td></tr><tr><td>С оплаченными заказами</td><td>2</td></tr></tbody></table></div><h3 id="slide-3">Таблица customers</h3><p>Одна строка соответствует одному клиенту</p><div class="scroll-table"><table><caption>customers</caption><thead><tr><th scope="col">customer_id</th><th scope="col">name</th><th scope="col">city</th></tr></thead><tbody><tr><td>1</td><td>Алия</td><td>Алматы</td></tr><tr><td>2</td><td>Данияр</td><td>Астана</td></tr><tr><td>3</td><td>Мира</td><td>Алматы</td></tr><tr><td>4</td><td>Тимур</td><td>Шымкент</td></tr></tbody></table></div><h3 id="slide-4">Таблица orders</h3><p>Один клиент может встречаться в нескольких заказах</p><div class="scroll-table"><table><caption>orders, 1–3 декабря 2026</caption><thead><tr><th scope="col">order_id</th><th scope="col">customer_id</th><th scope="col">order_date</th><th scope="col">Сумма, ₸</th><th scope="col">status</th></tr></thead><tbody><tr><td>101</td><td>1</td><td>2026-12-01</td><td>1000</td><td>paid</td></tr><tr><td>102</td><td>2</td><td>2026-12-01</td><td>700</td><td>paid</td></tr><tr><td>103</td><td>1</td><td>2026-12-02</td><td>1500</td><td>paid</td></tr><tr><td>104</td><td>3</td><td>2026-12-02</td><td>500</td><td>canceled</td></tr><tr><td>105</td><td>2</td><td>2026-12-03</td><td>800</td><td>paid</td></tr><tr><td>106</td><td>1</td><td>2026-12-03</td><td>600</td><td>paid</td></tr><tr><td>107</td><td>1</td><td>2026-12-03</td><td>400</td><td>paid</td></tr></tbody></table></div><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.executescript(&#x27;PRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n    customer_id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    city TEXT NOT NULL\n);\nCREATE TABLE orders (\n    order_id INTEGER PRIMARY KEY,\n    customer_id INTEGER NOT NULL REFERENCES customers(customer_id),\n    order_date TEXT NOT NULL,\n    amount INTEGER NOT NULL,\n    status TEXT NOT NULL\n);&#x27;)
+
+customers = [(1, &#x27;Алия&#x27;, &#x27;Алматы&#x27;), (2, &#x27;Данияр&#x27;, &#x27;Астана&#x27;), (3, &#x27;Мира&#x27;, &#x27;Алматы&#x27;), (4, &#x27;Тимур&#x27;, &#x27;Шымкент&#x27;)]
+orders = [(101, 1, &#x27;2026-12-01&#x27;, 1000, &#x27;paid&#x27;), (102, 2, &#x27;2026-12-01&#x27;, 700, &#x27;paid&#x27;), (103, 1, &#x27;2026-12-02&#x27;, 1500, &#x27;paid&#x27;), (104, 3, &#x27;2026-12-02&#x27;, 500, &#x27;canceled&#x27;), (105, 2, &#x27;2026-12-03&#x27;, 800, &#x27;paid&#x27;), (106, 1, &#x27;2026-12-03&#x27;, 600, &#x27;paid&#x27;), (107, 1, &#x27;2026-12-03&#x27;, 400, &#x27;paid&#x27;)]
+db.executemany(&quot;INSERT INTO customers VALUES (?, ?, ?)&quot;, customers)
+db.executemany(&quot;INSERT INTO orders VALUES (?, ?, ?, ?, ?)&quot;, orders)
+db.commit()
+
+def show(query):
+    cursor = db.execute(query)
+    rows = cursor.fetchall()
+    headings = [column[0] for column in cursor.description]
+    padded = [[str(x) if x is not None else &quot;NULL&quot; for x in row]
+              for row in rows]
+    widths = [max(map(len, values)) for values in zip(headings, *padded)]
+    for row in [headings, *padded]:
+        print(&quot; | &quot;.join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
+    return rows
+
+print(&quot;Готово:&quot;, len(customers), &quot;клиентов,&quot;, len(orders), &quot;заказов&quot;)</code></pre></div><details><summary>Сверить вывод ячейки B0</summary><pre class="out">Готово: 4 клиентов, 7 заказов</pre></details><h3 id="slide-5">Ключ связи между таблицами</h3><p>Одинаковый customer_id связывает заказ с клиентом</p><div class="scroll-table"><table><caption>Одна пара перед JOIN</caption><thead><tr><th scope="col">Откуда берём</th><th scope="col">Что находим</th></tr></thead><tbody><tr><td>orders</td><td>order_id 101, customer_id 1</td></tr><tr><td>customers</td><td>customer_id 1, Алия</td></tr><tr><td>Результат</td><td>101, Алия, 1 000 ₸</td></tr></tbody></table></div><div class="checkpoint"><strong>Проверьте себя</strong><p>У Алии и Миры один город. Почему это поле нельзя использовать как ключ?</p><details><summary>Сверить ответ</summary><p>Один город соответствует нескольким людям. <code>customer_id</code> однозначно указывает на клиента из справочника.</p></details></div></section><section id="joins"><h2>INNER JOIN и LEFT JOIN</h2><p class="smallcap lecture-slide-range">Слайды 6–10</p><p>Начните с пар «заказ и клиент». Чтобы увидеть и клиентов без заказов, сделайте <code>customers</code> левой таблицей. При отсутствии совпадения поля заказа получат <code>NULL</code>.</p><h3 id="slide-6">INNER JOIN добавляет имена заказам</h3><p>В результате только пары, у которых найден общий ключ</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT o.order_id, c.name
+FROM orders AS o
+INNER JOIN customers AS c
+  ON o.customer_id = c.customer_id
+ORDER BY o.order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B1</summary><pre class="out">order_id | name
+101      | Алия
+102      | Данияр
+103      | Алия
+104      | Мира
+105      | Данияр
+106      | Алия
+107      | Алия</pre></details><h3 id="slide-7">Один клиент и несколько строк</h3><p>Алия появляется в четырёх заказах</p><div class="scroll-table"><table><caption>Заказы Алии</caption><thead><tr><th scope="col">order_id</th><th scope="col">name</th><th scope="col">Сумма, ₸</th></tr></thead><tbody><tr><td>101</td><td>Алия</td><td>1000</td></tr><tr><td>103</td><td>Алия</td><td>1500</td></tr><tr><td>106</td><td>Алия</td><td>600</td></tr><tr><td>107</td><td>Алия</td><td>400</td></tr></tbody></table></div><h3 id="slide-8">Оплаты с именами клиентов</h3><p>WHERE оставляет шесть строк оплаты</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT o.order_id, c.name
+FROM orders AS o
+JOIN customers AS c
+  ON o.customer_id = c.customer_id
+WHERE o.status = &#x27;paid&#x27;
+ORDER BY o.order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B2</summary><pre class="out">order_id | name
+101      | Алия
+102      | Данияр
+103      | Алия
+105      | Данияр
+106      | Алия
+107      | Алия</pre></details><h3 id="slide-9">LEFT JOIN сохраняет клиентов</h3><p>Мира показывает отмену, у Тимура поля заказа пусты</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT c.name, o.order_id, o.status
+FROM customers AS c
+LEFT JOIN orders AS o
+  ON c.customer_id = o.customer_id
+WHERE c.customer_id IN (3, 4)
+ORDER BY c.customer_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B3</summary><pre class="out">name  | order_id | status
+Мира  | 104      | canceled
+Тимур | NULL     | NULL</pre></details><h3 id="slide-10">NULL в результате соединения</h3><p>У Тимура сохранилась строка клиента, поля заказа отсутствуют</p><div class="scroll-table"><table><caption>Фрагмент LEFT JOIN</caption><thead><tr><th scope="col">Имя</th><th scope="col">order_id</th><th scope="col">status</th></tr></thead><tbody><tr><td>Мира</td><td>104</td><td>canceled</td></tr><tr><td>Тимур</td><td>NULL</td><td>NULL</td></tr></tbody></table></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Какой заказ виден у Миры в B3 и что видно у Тимура?</p><details><summary>Сверить ответ</summary><p>У Миры есть отменённый заказ 104. У Тимура нет заказов, поэтому справа стоит <code>NULL</code>.</p></details></div></section><section id="customer-report"><h2>Отчёт по всем клиентам</h2><p class="smallcap lecture-slide-range">Слайды 11–15</p><p>Поставьте условие оплаты в <code>ON</code>, чтобы сохранить всех клиентов. Затем посчитайте непустые номера заказов и приведите отсутствующую сумму к нулю через <code>COALESCE</code>.</p><h3 id="slide-11">Условие оплаты внутри ON</h3><p>В отчёте остаются Мира и Тимур</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT c.name, o.order_id
+FROM customers AS c
+LEFT JOIN orders AS o
+  ON c.customer_id = o.customer_id
+ AND o.status = &#x27;paid&#x27;
+WHERE c.customer_id IN (3, 4)
+ORDER BY c.customer_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B4</summary><pre class="out">name  | order_id
+Мира  | NULL
+Тимур | NULL</pre></details><h3 id="slide-12">Условие оплаты внутри WHERE</h3><p>После фильтра видны только Алия и Данияр</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT DISTINCT c.name
+FROM customers AS c
+LEFT JOIN orders AS o
+  ON c.customer_id = o.customer_id
+WHERE o.status = &#x27;paid&#x27;
+ORDER BY c.name
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B5</summary><pre class="out">name
+Алия
+Данияр</pre></details><h3 id="slide-13">COUNT считает строки или значения</h3><p>У клиентов без оплат COUNT(order_id) даёт ноль</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT c.name, COUNT(*) AS rows_n,
+       COUNT(o.order_id) AS paid_n
+FROM customers AS c
+LEFT JOIN orders AS o
+  ON c.customer_id = o.customer_id
+ AND o.status = &#x27;paid&#x27;
+GROUP BY c.customer_id, c.name
+ORDER BY c.customer_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B6</summary><pre class="out">name   | rows_n | paid_n
+Алия   | 4      | 4
+Данияр | 2      | 2
+Мира   | 1      | 0
+Тимур  | 1      | 0</pre></details><h3 id="slide-14">Готовый отчёт по клиентам</h3><p>COALESCE показывает 0 ₸, если оплаченных сумм нет</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT c.name, COUNT(o.order_id) AS n,
+       COALESCE(SUM(o.amount), 0) AS revenue
+FROM customers AS c
+LEFT JOIN orders AS o
+  ON c.customer_id = o.customer_id
+ AND o.status = &#x27;paid&#x27;
+GROUP BY c.customer_id, c.name
+ORDER BY c.customer_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B7</summary><pre class="out">name   | n | revenue
+Алия   | 4 | 3500
+Данияр | 2 | 1500
+Мира   | 0 | 0
+Тимур  | 0 | 0</pre></details><h3 id="slide-15">Сверка клиентского отчёта</h3><p>3 500 ₸ + 1 500 ₸ = 5 000 ₸</p><div class="scroll-table"><table><caption>Независимые сверки</caption><thead><tr><th scope="col">Проверка</th><th scope="col">Результат</th></tr></thead><tbody><tr><td>Клиентов в отчёте</td><td>4</td></tr><tr><td>Всего оплат</td><td>4 + 2 = 6</td></tr><tr><td>Выручка всего</td><td>3 500 + 1 500 = 5 000 ₸</td></tr></tbody></table></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Почему <code>COUNT(*)</code> в B6 показывает одну строку для Тимура?</p><details><summary>Сверить ответ</summary><p><code>LEFT JOIN</code> сохраняет строку справочника Тимура. В ней <code>order_id</code> равен <code>NULL</code>, поэтому <code>COUNT(o.order_id)</code> даёт ноль.</p></details></div></section><section id="windows"><h2>Оконная сумма и рамка</h2><p class="smallcap lecture-slide-range">Слайды 16–22</p><p><code>SUM(amount) OVER (...)</code> добавляет к каждой оплате итог по заданному окну. <code>PARTITION BY customer_id</code> начинает расчёт отдельно для каждого клиента. Для накопления порядок задают дата и номер заказа.</p><h3 id="slide-16">Группа и окно отвечают на разные вопросы</h3><p>Оконная функция добавляет расчёт к каждой строке заказа</p><div class="scroll-table"><table><caption>Два вида выдачи</caption><thead><tr><th scope="col">Расчёт</th><th scope="col">Единица одной строки</th></tr></thead><tbody><tr><td>GROUP BY customer_id</td><td>Один итог на клиента</td></tr><tr><td>SUM(amount) OVER (...)</td><td>Один заказ и дополнительный расчёт</td></tr></tbody></table></div><h3 id="slide-17">Как растёт сумма Алии</h3><p>Каждая новая покупка прибавляется к предыдущему итогу</p><div class="scroll-table"><table><caption>История оплат Алии</caption><thead><tr><th scope="col">Заказ</th><th scope="col">Оплата, ₸</th><th scope="col">Накоплено, ₸</th></tr></thead><tbody><tr><td>101</td><td>1000</td><td>1000</td></tr><tr><td>103</td><td>1500</td><td>2500</td></tr><tr><td>106</td><td>600</td><td>3100</td></tr><tr><td>107</td><td>400</td><td>3500</td></tr></tbody></table></div><h3 id="slide-18">OVER сохраняет строки исходного результата</h3><p>У каждого заказа можно показать общую выручку периода</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_id, SUM(amount) OVER () AS total
+FROM orders
+WHERE status = &#x27;paid&#x27;
+ORDER BY order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B8</summary><pre class="out">order_id | total
+101      | 5000
+102      | 5000
+103      | 5000
+105      | 5000
+106      | 5000
+107      | 5000</pre></details><h3 id="slide-19">PARTITION BY отделяет клиентов</h3><p>Пока каждой оплате видна вся сумма своего клиента</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT customer_id, order_id,
+       SUM(amount) OVER (
+         PARTITION BY customer_id
+       ) AS client_total
+FROM orders
+WHERE status = &#x27;paid&#x27;
+ORDER BY customer_id, order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B9</summary><pre class="out">customer_id | order_id | client_total
+1           | 101      | 3500
+1           | 103      | 3500
+1           | 106      | 3500
+1           | 107      | 3500
+2           | 102      | 1500
+2           | 105      | 1500</pre></details><h3 id="slide-20">Порядок при двух покупках за день</h3><p>Дата и номер заказа задают однозначную последовательность</p><div class="scroll-table"><table><caption>Две оплаты Алии за 3 декабря</caption><thead><tr><th scope="col">order_date</th><th scope="col">order_id</th><th scope="col">Сумма, ₸</th></tr></thead><tbody><tr><td>2026-12-03</td><td>106</td><td>600</td></tr><tr><td>2026-12-03</td><td>107</td><td>400</td></tr></tbody></table></div><h3 id="slide-21">Рамка окна до текущей строки</h3><p>Сумма берёт оплаты от первой строки клиента до текущей</p><div class="scroll-table"><table><caption>Рамка на двух соседних строках</caption><thead><tr><th scope="col">Текущий заказ</th><th scope="col">Что складываем</th><th scope="col">Итог, ₸</th></tr></thead><tbody><tr><td>106</td><td>1 000 + 1 500 + 600</td><td>3100</td></tr><tr><td>107</td><td>1 000 + 1 500 + 600 + 400</td><td>3500</td></tr></tbody></table></div><h3 id="slide-22">Накопительный итог в SQL</h3><p>SUM OVER добавляет накопленную выручку к каждой оплате</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT customer_id, order_id, amount,
+       SUM(amount) OVER (
+         PARTITION BY customer_id
+         ORDER BY order_date, order_id
+         ROWS UNBOUNDED PRECEDING
+       ) AS running_total
+FROM orders
+WHERE status = &#x27;paid&#x27;
+ORDER BY customer_id, order_date, order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки B10</summary><pre class="out">customer_id | order_id | amount | running_total
+1           | 101      | 1000   | 1000
+1           | 103      | 1500   | 2500
+1           | 106      | 600    | 3100
+1           | 107      | 400    | 3500
+2           | 102      | 700    | 700
+2           | 105      | 800    | 1500</pre></details><div class="checkpoint"><strong>Проверьте себя</strong><p>Зачем упорядочивать оплаты Алии от 3 декабря ещё и по номеру?</p><details><summary>Сверить ответ</summary><p>Два заказа одного дня имеют одинаковую дату. Номер однозначно ставит 106 перед 107.</p></details></div></section><section id="window-check"><h2>Проверка накопительного итога</h2><p class="smallcap lecture-slide-range">Слайды 23–26</p><p>Сверьте последний накопительный итог каждого покупателя с выручкой по нему. Обе проверки используют оплаченные заказы за один период.</p><h3 id="slide-23">Две строки, две разные суммы</h3><p>На заказе 106 видно 3 100 ₸, на 107 уже 3 500 ₸</p><div class="scroll-table"><table><caption>Последние покупки Алии</caption><thead><tr><th scope="col">order_id</th><th scope="col">Оплата, ₸</th><th scope="col">Накоплено, ₸</th></tr></thead><tbody><tr><td>103</td><td>1500</td><td>2500</td></tr><tr><td>106</td><td>600</td><td>3100</td></tr><tr><td>107</td><td>400</td><td>3500</td></tr></tbody></table></div><h3 id="slide-24">Проверка последних значений</h3><p>Последний итог каждого клиента совпадает с отчётом по клиентам</p><div class="scroll-table"><table><caption>Две проверки</caption><thead><tr><th scope="col">Клиент</th><th scope="col">Последний итог, ₸</th><th scope="col">Итог отчёта, ₸</th></tr></thead><tbody><tr><td>Алия</td><td>3500</td><td>3500</td></tr><tr><td>Данияр</td><td>1500</td><td>1500</td></tr></tbody></table></div><h3 id="slide-25">Финальный показ в Google Colab</h3><p>SQLite, обе таблицы и все запросы уже в одном блокноте</p><ul><li><strong>B3 и B4  Два вида совпадения</strong> · Обычный заказ и заказ со статусом paid</li><li><strong>B7  Отчёт по всем клиентам</strong> · Четыре имени с выручкой 3 500, 1 500, 0 и 0 ₸</li><li><strong>B10  История оплат</strong> · Шесть покупок с накопительной суммой по каждому клиенту</li></ul><h3 id="slide-26">Какой запрос выбрать</h3><p>JOIN соединяет таблицы, окно добавляет историю расчёта</p><div class="scroll-table"><table><caption>Вопрос и подход</caption><thead><tr><th scope="col">Что нужно увидеть</th><th scope="col">Что используем</th></tr></thead><tbody><tr><td>Покупки с именами</td><td>JOIN по customer_id</td></tr><tr><td>Все клиенты и сумма оплат</td><td>LEFT JOIN и GROUP BY</td></tr><tr><td>Сумма после каждой покупки</td><td>SUM с оконной рамкой</td></tr></tbody></table></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Какие последние значения должны совпасть с отчётом B7?</p><details><summary>Сверить ответ</summary><p>У Алии 3 500 ₸, у Данияра 1 500 ₸. Вместе это 5 000 ₸.</p></details></div></section><section id="book-text"><h2>Чтение по SQLite</h2><h3 id="book-entry-1">Когда срабатывают ON и WHERE</h3><p class="credit"><a href="https://www.sqlite.org/lang_select.html">SQLite · SELECT</a></p><p>В документации SQLite проследите, в какой момент при внешнем соединении добавляется строка с <code>NULL</code>. Сверьте этот порядок с B4 и B5 для клиентов без оплат.</p><div class="checkpoint"><p>В какой части запроса оставить статус оплаты, если нужны все клиенты?</p><details><summary>Разобрать ответ</summary><p>В <code>ON</code>. Тогда <code>LEFT JOIN</code> сохранит строку клиента, даже если среди его заказов нет оплат.</p></details></div><h3 id="book-entry-2">Раздел, порядок и рамка окна</h3><p class="credit"><a href="https://www.sqlite.org/windowfunctions.html">SQLite · Оконные функции</a></p><p>Сопоставьте в B10 три части окна. <code>PARTITION BY</code> выбирает клиента, <code>ORDER BY</code> внутри <code>OVER</code> задаёт порядок расчёта, а <code>ROWS UNBOUNDED PRECEDING</code> берёт строки от начала раздела до текущей.</p><div class="checkpoint"><p>Какой <code>ORDER BY</code> управляет показом итоговых строк на экране?</p><details><summary>Разобрать ответ</summary><p>Внешний <code>ORDER BY</code> в конце запроса определяет порядок выдачи. Порядок внутри <code>OVER</code> используется для расчёта окна.</p></details></div><h3>Документация к примерам</h3><ul><li><a href="https://www.sqlite.org/lang_select.html">Соединения в запросе SELECT</a></li><li><a href="https://www.sqlite.org/windowfunctions.html">Оконные функции SQLite</a></li><li><a href="https://www.sqlite.org/lang_aggfunc.html">Агрегатные функции SQLite</a></li></ul></section><section id="guided-practice" data-practice="14-sql-joins-windows" class="guided-practice"><div class="practice-head"><span>Интерактивная практика</span><div class="practice-steps" aria-hidden="true"><i></i><i></i></div></div><h2>Кого сохранит JOIN и что посчитает окно?</h2><div class="practice-round" data-kind="number" data-answer="4"><span class="practice-step">Задача 1 из 2</span><h4 tabindex="-1">Сколько клиентов покажет запрос с фильтром оплаты в ON?</h4><div class="practice-paper"><div class="practice-context">В справочнике четыре клиента. У двоих были оплаты, у одного только отмена, у одного заказов нет. Запрос использует LEFT JOIN и выводит одну строку на клиента.</div><div class="practice-input" hidden><label class="practice-number">Ваш прогноз<input inputmode="decimal" autocomplete="off" placeholder="Введите число"></label><div class="practice-work" aria-hidden="true"></div></div></div><div class="practice-check" hidden><button class="check-answer" type="button">Проверить</button><details class="practice-hint"><summary>Подсказка</summary><p>Левая таблица в запросе — полный справочник customers.</p></details></div><div class="practice-feedback" role="status" aria-atomic="true"></div><details class="practice-proof"><summary>Разбор и проверка в Python</summary><p>LEFT JOIN сохраняет всех четырёх клиентов. У двух клиентов без оплат COUNT(o.order_id) равен нулю.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    rows = db.execute(&quot;&quot;&quot;
+        WITH customers(id) AS (VALUES (1), (2), (3), (4)),
+        orders(order_id, customer_id, status) AS (
+            VALUES (101, 1, &#x27;paid&#x27;), (102, 2, &#x27;paid&#x27;), (104, 3, &#x27;canceled&#x27;)
+        )
+        SELECT c.id, COUNT(o.order_id) AS paid_orders
+        FROM customers AS c
+        LEFT JOIN orders AS o ON c.id = o.customer_id AND o.status = &#x27;paid&#x27;
+        GROUP BY c.id
+        ORDER BY c.id
+    &quot;&quot;&quot;).fetchall()
+    print(rows)
+    print(&quot;Число клиентов:&quot;, len(rows))</code></pre></div></details><noscript><details><summary>Сверить ответ</summary><p>4</p></details></noscript></div><div class="practice-round" data-kind="number" data-answer="3100"><span class="practice-step">Задача 2 из 2</span><h4 tabindex="-1">Какой накопительный итог получит Алия в строке заказа 106?</h4><div class="practice-paper"><div class="practice-context">До 3 декабря у Алии 2 500 ₸. 3 декабря заказ 106 добавляет 600 ₸, а заказ 107 добавляет 400 ₸. Окно упорядочено по дате и номеру заказа.</div><div class="practice-input" hidden><label class="practice-number">Ваш прогноз<input inputmode="decimal" autocomplete="off" placeholder="Введите число"></label><div class="practice-work" aria-hidden="true"></div></div></div><div class="practice-check" hidden><button class="check-answer" type="button">Проверить</button><details class="practice-hint"><summary>Подсказка</summary><p>Рамка заканчивается текущей строкой, то есть включает заказ 106.</p></details></div><div class="practice-feedback" role="status" aria-atomic="true"></div><details class="practice-proof"><summary>Разбор и проверка в Python</summary><p>До заказа 106 включительно накопилось 2 500 + 600 = 3 100 ₸. Ещё 400 ₸ появятся в строке 107.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    rows = db.execute(&quot;&quot;&quot;
+        WITH orders(order_date, order_id, amount) AS (
+            VALUES (&#x27;01&#x27;, 101, 1000), (&#x27;02&#x27;, 103, 1500),
+                   (&#x27;03&#x27;, 106, 600), (&#x27;03&#x27;, 107, 400)
+        )
+        SELECT order_id, SUM(amount) OVER (
+            ORDER BY order_date, order_id ROWS UNBOUNDED PRECEDING
+        ) AS running_total
+        FROM orders
+        ORDER BY order_date, order_id
+    &quot;&quot;&quot;).fetchall()
+    for order_id, running_total in rows:
+        print(order_id, running_total)</code></pre></div></details><noscript><details><summary>Сверить ответ</summary><p>3100</p></details></noscript></div><button class="practice-next" type="button" hidden>Следующая задача →</button></section><section id="practice"><h2>Практика и файлы занятия</h2><p>Выполняйте ячейки по порядку. Ячейка B0 создаёт в памяти таблицы orders и customers. Для локального запуска нужен Jupyter с Python 3. Учебные данные уже есть в блокноте.</p><div class="actions"><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/14-sql-joins-windows.ipynb" class="btn primary">Открыть практику в Colab</a><a href="../notebooks/14-sql-joins-windows.ipynb" class="btn" download>Скачать блокнот</a></div><ul class="reading-list"><li><a href="../handouts/14-sql-joins-windows/slides.pptx" download>Скачать презентацию PowerPoint</a></li><li><a href="../handouts/14-sql-joins-windows/notes.md" download>Скачать конспект занятия</a></li></ul></section><section id="homework"><h2>Домашняя работа</h2><p>Запустите первую ячейку домашнего блокнота. Она создаёт отдельную базу с заказами за 4–5 декабря.</p><p><strong>Максимум 10 баллов.</strong></p><ol class="exercise"><li><strong>Оплаты с именами · 3 балла</strong><p>Соедините таблицы <code>orders</code> и <code>customers</code> по <code>customer_id</code>. Покажите номера оплаченных заказов и имена клиентов.</p><p>Сверка: пять оплат. Заказ 203 отменён.</p></li><li><strong>Отчёт по всем клиентам · 4 балла</strong><p>Выведите имя, количество оплат и выручку каждого из четырёх клиентов.</p><p>У Амины и Олега нули. Выручка Аружан 2 100 ₸, Руслана 1 800 ₸.</p></li><li><strong>Накопление по клиентам · 3 балла</strong><p>Оставьте оплаты и посчитайте накопленную сумму для каждого клиента в порядке даты и номера заказа.</p><p>Сверка по Аружан: 1 200, 1 800 и 2 100 ₸. По Руслану: 800 и 1 800 ₸.</p></li></ol><p>Сохраните блокнот с тремя запросами и их выводом.</p><div class="actions"><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/14-sql-joins-windows-homework.ipynb" class="btn primary">Решать домашнюю работу в Colab</a><a href="../notebooks/14-sql-joins-windows-homework.ipynb" class="btn" download>Скачать тетрадь для сдачи</a></div><p><a href="../handouts/14-sql-joins-windows/homework.md" download>Скачать условия и критерии</a></p></section><nav class="pager" aria-label="Между занятиями"><a href="13-sql-basics.html?v=8809aa9a1e4c">Назад · SQL для анализа данных</a><a href="index.html?v=8809aa9a1e4c">Вернуться к программе</a></nav></article></div></main>
+  <footer class="foot"><div class="wrap foot-inner">
+    <p><strong>Data Science</strong> · Assylkhan Geniyat</p>
+    <nav aria-label="Ресурсы курса"><a href="../lessons/index.html?v=8809aa9a1e4c">Программа</a><a href="https://drive.google.com/drive/folders/1K83MMSPBBTlHrZSS0A0OPjuO8QI8KvS7">Google Диск</a><a href="https://github.com/kuromi1kow/braincode-data-science">GitHub</a><button class="theme-system" id="theme-system" type="button" aria-pressed="true" hidden>Тема как на устройстве</button></nav>
+  </div></footer>
+</body></html>

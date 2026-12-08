@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta id="dark-chrome" name="theme-color" content="#1b272b" media="screen and (prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="От таблицы заказов до выручки по дням. На SQLite разбираем SELECT, фильтры, сортировку, GROUP BY и HAVING.">
+  <title>SQL для анализа данных · Tech Orda / BrainCode</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../assets/style.css?v=c72c78e808fe">
+  <link id="dark-palette" rel="stylesheet" href="../assets/dark.css?v=404f8c32d366" media="screen and (prefers-color-scheme: dark)">
+  <script src="../assets/theme.js?v=ec0bf41888a8"></script>
+  <script src="../assets/site.js?v=821db6a0dbb9" defer></script>
+<script defer src="../assets/guided-practice.js?v=4cd3e170b51e"></script><script defer src="../assets/figure-viewer.js?v=041c24a4be92"></script><script defer src="../assets/python-cells.js?v=82c78cf2347d" data-plot-helper="../assets/browser_plot.py?v=56229fd4e259" data-worker="../assets/python-worker.js?v=c4727a8b62d3"></script>
+</head>
+<body data-page="lesson">
+  <a class="skip" href="#content">К содержанию</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../index.html?v=8809aa9a1e4c"><strong>BrainCode</strong><span class="partners">Astana Hub · Tech Orda</span></a>
+    <nav aria-label="Навигация курса"><a href="../index.html?v=8809aa9a1e4c">Главная</a><a href="../lessons/index.html?v=8809aa9a1e4c" aria-current="location">Программа</a><a href="../books.html?v=8809aa9a1e4c">Книги</a><a href="../materials.html?v=8809aa9a1e4c">Материалы</a></nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" hidden>
+      <img class="theme-moon" src="../assets/icons/moon.svg" width="18" height="18" alt="">
+      <img class="theme-sun" src="../assets/icons/sun.svg" width="18" height="18" alt="">
+      <span>Тёмная тема</span>
+    </button>
+  </div></header>
+  <main id="content" class="wrap" tabindex="-1"><header class="lesson-head"><div class="eyebrow"><a href="index.html?v=8809aa9a1e4c">Программа</a> &nbsp;/&nbsp; Занятие 13 · 7–13 декабря 2026</div><h1>SQL для анализа данных</h1><p class="intro">От таблицы заказов до выручки по дням. На SQLite разбираем SELECT, фильтры, сортировку, GROUP BY и HAVING.</p><div class="actions"><a href="#transition" class="btn primary">Начать лекцию</a><a href="#guided-practice" class="lesson-text-link">Решить задачу</a><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/13-sql-basics.ipynb" class="lesson-text-link">Блокнот в Colab</a></div><details class="extra-materials"><summary>Задания и материалы</summary><nav class="lesson-shortcuts" aria-label="Материалы занятия"><a href="../handouts/13-sql-basics/slides.pptx" download>Скачать слайды</a><a href="#book-text">Чтение</a><a href="#homework">Домашняя работа</a></nav></details></header><div class="layout"><aside class="rail" id="section-index"><details class="section-menu" open>
+      <summary>Содержание<span class="current-section" aria-hidden="true"></span></summary>
+      <nav aria-label="Содержание страницы"><a href="#transition">Переход к теме</a><a href="#orders">Отчёт и исходная таблица</a><a href="#filters">Выбор, фильтр и сортировка</a><a href="#aggregates">Количество и выручка</a><a href="#groups">Дневная сводка и HAVING</a><a href="#report">Уникальные покупатели и проверка отчёта</a><a href="#book-text">Чтение</a><a href="#guided-practice">Интерактивная практика</a><a href="#practice">Практика и файлы</a><a href="#homework">Домашняя работа</a></nav>
+<div class="reader-tools" hidden>
+        <span class="smallcap">Размер текста</span>
+        <div class="type-buttons">
+          <button id="normal-type" aria-pressed="true" type="button">Обычный</button>
+          <button id="large-type" aria-pressed="false" type="button">Крупный</button>
+        </div>
+      </div></details></aside><article class="reading"><section id="transition"><h2>От выручки по дням к SQL-запросу</h2><p>В визуализации мы складывали суммы по каждой дате. Теперь в заказах есть ещё и статус. Сначала отберём оплаты, затем получим одну итоговую строку на день.</p><p class="transition-back"><a href="12-data-visualization.html?v=8809aa9a1e4c#revenue-by-day">Вспомнить, как считали дневную выручку</a></p><p>Запустите SQL в Python. Две оплаты за 1 декабря складываются, а отменённый заказ за 2 декабря отсеивается.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    rows = db.execute(&quot;&quot;&quot;
+        WITH orders(day, amount, status) AS (
+            VALUES (&#x27;01&#x27;, 1000, &#x27;paid&#x27;), (&#x27;01&#x27;, 700, &#x27;paid&#x27;),
+                   (&#x27;02&#x27;, 500, &#x27;canceled&#x27;), (&#x27;02&#x27;, 1500, &#x27;paid&#x27;)
+        )
+        SELECT day, SUM(amount) AS revenue
+        FROM orders
+        WHERE status = &#x27;paid&#x27;
+        GROUP BY day
+        ORDER BY day
+    &quot;&quot;&quot;).fetchall()
+    print(rows)</code></pre></div><details><summary>Сверить вывод примера</summary><pre class="out">[(&#x27;01&#x27;, 1700), (&#x27;02&#x27;, 1500)]</pre></details><div class="checkpoint"><p>Какой была бы сумма за 2 декабря без WHERE?</p><details><summary>Сверить рассуждение</summary><p>2 000 ₸. Отменённый заказ на 500 ₸ попал бы в сумму.</p></details></div></section><section id="orders"><h2>Отчёт и исходная таблица</h2><p class="smallcap lecture-slide-range">Слайды 1–5</p><p>В отчёте за 1–3 декабря у кафе получилось две суммы. В выгрузке 5 500 ₸, а оплаченная выручка составляет 5 000 ₸. Разберём каждую операцию, которая приводит к разнице в 500 ₸.</p><p>В учебной базе одна строка таблицы <code>orders</code> соответствует одному заказу. Выполните ячейку A0 для создания базы в памяти. При запуске любой следующей ячейки на сайте предыдущие шаги выполняются автоматически.</p><h3 id="slide-1">SQL для анализа данных</h3><p>Как получить выручку из таблицы заказов</p><h3 id="slide-2">Сколько денег получило кафе?</h3><p>Учебная выгрузка за 1–3 декабря 2026 года</p><div class="scroll-table"><table><caption>Два варианта расчёта</caption><thead><tr><th scope="col">Что посчитали</th><th scope="col">Сумма, ₸</th></tr></thead><tbody><tr><td>Все суммы из выгрузки</td><td>5 500</td></tr><tr><td>Только оплаченные заказы</td><td>5 000</td></tr></tbody></table></div><h3 id="slide-3">Что такое SQL-запрос</h3><p>Запрос описывает, какую таблицу результата нужно получить</p><ul><li><strong>FROM</strong> · Из какой таблицы брать данные</li><li><strong>SELECT</strong> · Какие столбцы вывести</li><li><strong>WHERE</strong> · Какие строки оставить</li></ul><h3 id="slide-4">Таблица заказов</h3><p>Одна строка соответствует одному заказу</p><div class="scroll-table"><table><caption>orders, 1–3 декабря 2026</caption><thead><tr><th scope="col">order_id</th><th scope="col">customer_id</th><th scope="col">order_date</th><th scope="col">Сумма, ₸</th><th scope="col">status</th></tr></thead><tbody><tr><td>101</td><td>1</td><td>2026-12-01</td><td>1000</td><td>paid</td></tr><tr><td>102</td><td>2</td><td>2026-12-01</td><td>700</td><td>paid</td></tr><tr><td>103</td><td>1</td><td>2026-12-02</td><td>1500</td><td>paid</td></tr><tr><td>104</td><td>3</td><td>2026-12-02</td><td>500</td><td>canceled</td></tr><tr><td>105</td><td>2</td><td>2026-12-03</td><td>800</td><td>paid</td></tr><tr><td>106</td><td>1</td><td>2026-12-03</td><td>600</td><td>paid</td></tr><tr><td>107</td><td>1</td><td>2026-12-03</td><td>400</td><td>paid</td></tr></tbody></table></div><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.executescript(&#x27;PRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n    customer_id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    city TEXT NOT NULL\n);\nCREATE TABLE orders (\n    order_id INTEGER PRIMARY KEY,\n    customer_id INTEGER NOT NULL REFERENCES customers(customer_id),\n    order_date TEXT NOT NULL,\n    amount INTEGER NOT NULL,\n    status TEXT NOT NULL\n);&#x27;)
+
+customers = [(1, &#x27;Алия&#x27;, &#x27;Алматы&#x27;), (2, &#x27;Данияр&#x27;, &#x27;Астана&#x27;), (3, &#x27;Мира&#x27;, &#x27;Алматы&#x27;), (4, &#x27;Тимур&#x27;, &#x27;Шымкент&#x27;)]
+orders = [(101, 1, &#x27;2026-12-01&#x27;, 1000, &#x27;paid&#x27;), (102, 2, &#x27;2026-12-01&#x27;, 700, &#x27;paid&#x27;), (103, 1, &#x27;2026-12-02&#x27;, 1500, &#x27;paid&#x27;), (104, 3, &#x27;2026-12-02&#x27;, 500, &#x27;canceled&#x27;), (105, 2, &#x27;2026-12-03&#x27;, 800, &#x27;paid&#x27;), (106, 1, &#x27;2026-12-03&#x27;, 600, &#x27;paid&#x27;), (107, 1, &#x27;2026-12-03&#x27;, 400, &#x27;paid&#x27;)]
+db.executemany(&quot;INSERT INTO customers VALUES (?, ?, ?)&quot;, customers)
+db.executemany(&quot;INSERT INTO orders VALUES (?, ?, ?, ?, ?)&quot;, orders)
+db.commit()
+
+def show(query):
+    cursor = db.execute(query)
+    rows = cursor.fetchall()
+    headings = [column[0] for column in cursor.description]
+    padded = [[str(x) if x is not None else &quot;NULL&quot; for x in row]
+              for row in rows]
+    widths = [max(map(len, values)) for values in zip(headings, *padded)]
+    for row in [headings, *padded]:
+        print(&quot; | &quot;.join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
+    return rows
+
+print(&quot;Готово:&quot;, len(customers), &quot;клиентов,&quot;, len(orders), &quot;заказов&quot;)</code></pre></div><details><summary>Сверить вывод ячейки A0</summary><pre class="out">Готово: 4 клиентов, 7 заказов</pre></details><h3 id="slide-5">Поля, которые нужны для отчёта</h3><p>Суммы записаны целыми тенге, даты в формате год-месяц-день</p><div class="scroll-table"><table><caption>Словарь таблицы</caption><thead><tr><th scope="col">Поле</th><th scope="col">Что означает</th></tr></thead><tbody><tr><td>order_id</td><td>Номер заказа</td></tr><tr><td>customer_id</td><td>Номер клиента</td></tr><tr><td>order_date</td><td>Дата заказа</td></tr><tr><td>amount</td><td>Сумма заказа в тенге</td></tr><tr><td>status</td><td>paid или canceled</td></tr></tbody></table></div><div class="checkpoint"><strong>Проверьте себя</strong><p>По какому полю можно отличить отменённый заказ от оплаты?</p><details><summary>Сверить ответ</summary><p>По <code>status</code>. В выручку входят строки со значением <code>paid</code>.</p></details></div></section><section id="filters"><h2>Выбор, фильтр и сортировка</h2><p class="smallcap lecture-slide-range">Слайды 6–11</p><p>Сначала выведите номер и сумму заказа. Затем отберите оплаты через <code>WHERE</code>. Чтобы получить три самых крупных заказа, добавьте сортировку по сумме по убыванию и только после неё ограничьте выдачу.</p><h3 id="slide-6">SELECT выбирает столбцы</h3><p>Запрос показывает номер заказа и сумму</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_id, amount
+FROM orders
+ORDER BY order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A1</summary><pre class="out">order_id | amount
+101      | 1000
+102      | 700
+103      | 1500
+104      | 500
+105      | 800
+106      | 600
+107      | 400</pre></details><h3 id="slide-7">WHERE оставляет оплаченные заказы</h3><p>Из результата исчезает заказ 104 на 500 ₸</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_id, amount
+FROM orders
+WHERE status = &#x27;paid&#x27;
+ORDER BY order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A2</summary><pre class="out">order_id | amount
+101      | 1000
+102      | 700
+103      | 1500
+105      | 800
+106      | 600
+107      | 400</pre></details><h3 id="slide-8">Два условия через AND</h3><p>Оплаченные заказы от 800 ₸ включительно</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_id, amount
+FROM orders
+WHERE status = &#x27;paid&#x27;
+  AND amount &gt;= 800
+ORDER BY order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A3</summary><pre class="out">order_id | amount
+101      | 1000
+103      | 1500
+105      | 800</pre></details><h3 id="slide-9">IN выбирает значения из списка</h3><p>Проверяем оплаченные заказы 101 и 105</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_id, amount
+FROM orders
+WHERE status = &#x27;paid&#x27;
+  AND order_id IN (101, 105)
+ORDER BY order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A4</summary><pre class="out">order_id | amount
+101      | 1000
+105      | 800</pre></details><h3 id="slide-10">ORDER BY задаёт порядок</h3><p>DESC ставит крупные оплаты первыми</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_id, amount
+FROM orders
+WHERE status = &#x27;paid&#x27;
+ORDER BY amount DESC, order_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A5</summary><pre class="out">order_id | amount
+103      | 1500
+101      | 1000
+105      | 800
+102      | 700
+106      | 600
+107      | 400</pre></details><h3 id="slide-11">LIMIT берёт верхние строки</h3><p>Три крупнейших оплаченных заказа по сумме</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_id, amount
+FROM orders
+WHERE status = &#x27;paid&#x27;
+ORDER BY amount DESC, order_id
+LIMIT 3
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A6</summary><pre class="out">order_id | amount
+103      | 1500
+101      | 1000
+105      | 800</pre></details><div class="checkpoint"><strong>Проверьте себя</strong><p>Зачем после <code>amount DESC</code> добавить <code>order_id</code>?</p><details><summary>Сверить ответ</summary><p>Номер задаёт порядок при одинаковых суммах. Результат <code>LIMIT</code> будет однозначным даже при равенстве на границе.</p></details></div></section><section id="aggregates"><h2>Количество и выручка</h2><p class="smallcap lecture-slide-range">Слайды 12–14</p><p>Агрегатные функции собирают несколько строк в один итог. <code>COUNT(*)</code> считает строки, а <code>SUM(amount)</code> складывает значения. Сравните агрегаты со статусом <code>paid</code> и без фильтра.</p><h3 id="slide-12">Что считают COUNT и SUM</h3><p>Одна команда считает строки, другая складывает деньги</p><div class="scroll-table"><table><caption>Два заказа за 1 декабря</caption><thead><tr><th scope="col">Запрос к данным</th><th scope="col">Результат</th></tr></thead><tbody><tr><td>Сколько строк?</td><td>2 заказа</td></tr><tr><td>Сколько денег?</td><td>1 700 ₸</td></tr></tbody></table></div><h3 id="slide-13">Итог по всей выгрузке</h3><p>Сумма 5 500 ₸ включает отмену</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT COUNT(*) AS rows_count,
+       SUM(amount) AS all_amount
+FROM orders
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A7</summary><pre class="out">rows_count | all_amount
+7          | 5500</pre></details><h3 id="slide-14">Оплаченная выручка за три дня</h3><p>Шесть оплат на 5 000 ₸</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT COUNT(*) AS paid_orders,
+       SUM(amount) AS revenue
+FROM orders
+WHERE status = &#x27;paid&#x27;
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A8</summary><pre class="out">paid_orders | revenue
+6           | 5000</pre></details><div class="checkpoint"><strong>Проверьте себя</strong><p>Почему после фильтра число заказов уменьшилось на один, а сумма на 500 ₸?</p><details><summary>Сверить ответ</summary><p>Из расчёта ушёл отменённый заказ 104 на 500 ₸.</p></details></div></section><section id="groups"><h2>Дневная сводка и HAVING</h2><p class="smallcap lecture-slide-range">Слайды 15–20</p><p>После <code>GROUP BY order_date</code> в результате появляется одна строка на дату. Условие по статусу проверяет каждый заказ, а условие по выручке применяется к готовой группе.</p><h3 id="slide-15">Как складываются суммы по дням</h3><p>Сначала считаем вручную на тех же строках</p><div class="scroll-table"><table><caption>Ручная сверка</caption><thead><tr><th scope="col">Дата</th><th scope="col">Оплаты, ₸</th><th scope="col">Итог, ₸</th></tr></thead><tbody><tr><td>1 декабря</td><td>1000 + 700</td><td>1700</td></tr><tr><td>2 декабря</td><td>1500</td><td>1500</td></tr><tr><td>3 декабря</td><td>800 + 600 + 400</td><td>1800</td></tr></tbody></table></div><h3 id="slide-16">GROUP BY собирает строки по дате</h3><p>Одна строка результата соответствует одному дню</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_date, COUNT(*) AS n,
+       SUM(amount) AS revenue
+FROM orders
+WHERE status = &#x27;paid&#x27;
+GROUP BY order_date
+ORDER BY order_date
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A9</summary><pre class="out">order_date | n | revenue
+2026-12-01 | 2 | 1700
+2026-12-02 | 1 | 1500
+2026-12-03 | 3 | 1800</pre></details><h3 id="slide-17">Сверка по статусам</h3><p>Группа canceled показывает причину расхождения</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT status, COUNT(*) AS n,
+       SUM(amount) AS total
+FROM orders
+GROUP BY status
+ORDER BY status
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A10</summary><pre class="out">status   | n | total
+canceled | 1 | 500
+paid     | 6 | 5000</pre></details><h3 id="slide-18">HAVING фильтрует группы</h3><p>Остаются дни с выручкой от 1 700 ₸</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_date, SUM(amount) AS revenue
+FROM orders
+WHERE status = &#x27;paid&#x27;
+GROUP BY order_date
+HAVING SUM(amount) &gt;= 1700
+ORDER BY order_date
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A11</summary><pre class="out">order_date | revenue
+2026-12-01 | 1700
+2026-12-03 | 1800</pre></details><h3 id="slide-19">Где стоит условие</h3><p>WHERE смотрит на отдельные заказы, HAVING на рассчитанные группы</p><div class="scroll-table"><table><caption>Фрагменты запроса</caption><thead><tr><th scope="col">Условие</th><th scope="col">На каком наборе проверяется</th></tr></thead><tbody><tr><td>WHERE status = &#x27;paid&#x27;</td><td>На строках заказа до группировки</td></tr><tr><td>HAVING SUM(amount) &gt;= 1700</td><td>На суммах по каждому дню</td></tr></tbody></table></div><h3 id="slide-20">Как читать сводный запрос</h3><p>От исходной таблицы к строкам ответа</p><ul><li><strong>Источник и фильтр</strong> · FROM orders, затем WHERE для оплат</li><li><strong>Группы и расчёт</strong> · GROUP BY order_date, затем COUNT и SUM</li><li><strong>Выдача</strong> · HAVING отбирает группы, ORDER BY задаёт порядок</li></ul><div class="checkpoint"><strong>Проверьте себя</strong><p>Какая дата пропадёт при пороге <code>HAVING SUM(amount) &gt;= 1700</code>?</p><details><summary>Сверить ответ</summary><p>2 декабря. Выручка за этот день равна 1 500 ₸.</p></details></div></section><section id="report"><h2>Уникальные покупатели и проверка отчёта</h2><p class="smallcap lecture-slide-range">Слайды 21–26</p><p>Сравните число оплат и число покупателей. Один клиент может сделать несколько заказов. В контрольном отчёте сумма дневных итогов должна совпасть с выручкой по всему периоду.</p><h3 id="slide-21">DISTINCT показывает уникальные номера</h3><p>Шесть оплат принадлежат двум клиентам</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT DISTINCT customer_id
+FROM orders
+WHERE status = &#x27;paid&#x27;
+ORDER BY customer_id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A12</summary><pre class="out">customer_id
+1
+2</pre></details><h3 id="slide-22">Заказы и покупатели в одном запросе</h3><p>COUNT(DISTINCT customer_id) считает разные ID</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT COUNT(*) AS paid_orders,
+       COUNT(DISTINCT customer_id) AS buyers
+FROM orders
+WHERE status = &#x27;paid&#x27;
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A13</summary><pre class="out">paid_orders | buyers
+6           | 2</pre></details><h3 id="slide-23">Дни в порядке выручки</h3><p>Псевдоним revenue можно использовать в ORDER BY</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT order_date, SUM(amount) AS revenue
+FROM orders
+WHERE status = &#x27;paid&#x27;
+GROUP BY order_date
+ORDER BY revenue DESC, order_date
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A14</summary><pre class="out">order_date | revenue
+2026-12-03 | 1800
+2026-12-01 | 1700
+2026-12-02 | 1500</pre></details><h3 id="slide-24">Контроль готового отчёта</h3><p>Три числа, которые можно проверить по исходному файлу</p><div class="scroll-table"><table><caption>Сверка</caption><thead><tr><th scope="col">Проверка</th><th scope="col">Ожидание</th></tr></thead><tbody><tr><td>Все строки</td><td>7 заказов на 5 500 ₸</td></tr><tr><td>После WHERE</td><td>6 оплат на 5 000 ₸</td></tr><tr><td>После GROUP BY</td><td>1 700 + 1 500 + 1 800 = 5 000 ₸</td></tr></tbody></table></div><h3 id="slide-25">Финальный показ в Google Colab</h3><p>Выполняем преподавательский блокнот от начала до конца</p><ul><li><strong>A2  Статус</strong> · После фильтра исчезает 104</li><li><strong>A8 и A9  Сверка</strong> · 6 оплат на 5 000 ₸, те же деньги по трём датам</li><li><strong>A11  Порог</strong> · Остаются 1 и 3 декабря</li></ul><h3 id="slide-26">Что сказать владельцу кафе</h3><p>За 1–3 декабря кафе получило 5 000 ₸ по шести оплатам</p><div class="scroll-table"><table><caption>Главные цифры</caption><thead><tr><th scope="col">Показатель</th><th scope="col">Значение</th></tr></thead><tbody><tr><td>Оплаченных заказов</td><td>6</td></tr><tr><td>Выручка</td><td>5 000 ₸</td></tr><tr><td>Максимум за день</td><td>3 декабря, 1 800 ₸</td></tr></tbody></table></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Что получится при сравнении <code>COUNT(*)</code> и <code>COUNT(DISTINCT customer_id)</code> для оплат?</p><details><summary>Сверить ответ</summary><p>Шесть оплат принадлежат двум разным клиентам.</p></details></div></section><section id="book-text"><h2>Чтение по SQLite</h2><h3 id="book-entry-1">Как прочитать SELECT по шагам</h3><p class="credit"><a href="https://www.sqlite.org/lang_select.html">SQLite · SELECT</a></p><p>Найдите в документации описание простой выборки. Проследите, как SQLite получает входные строки из <code>FROM</code>, отбирает их через <code>WHERE</code>, собирает группы и убирает дубли при <code>DISTINCT</code>. Вернитесь к примеру A11 и укажите, на каком шаге проверяется каждая часть условия.</p><div class="checkpoint"><p>Можно ли проверить дневную выручку через <code>WHERE SUM(amount) &gt;= 1700</code>?</p><details><summary>Разобрать ответ</summary><p>Сумма вычисляется после отбора строк. Условие по агрегату в этом запросе записывается в <code>HAVING</code>.</p></details></div><h3 id="book-entry-2">COUNT и SUM на пустой выборке</h3><p class="credit"><a href="https://www.sqlite.org/lang_aggfunc.html">SQLite · Агрегатные функции</a></p><p>В A8 измените статус на такой, которого в таблице нет. SQLite вернёт одну строку с нулём в <code>COUNT(*)</code> и <code>NULL</code> в <code>SUM(amount)</code>.</p><div class="checkpoint"><p>Как вывести нулевую выручку в таком отчёте?</p><details><summary>Разобрать ответ</summary><p>Используйте <code>COALESCE(SUM(amount), 0)</code>. Нулевой результат можно сверить с числом оплат.</p></details></div><h3>Документация к примерам</h3><ul><li><a href="https://www.sqlite.org/lang_select.html">Запросы SELECT</a></li><li><a href="https://www.sqlite.org/lang_aggfunc.html">Агрегатные функции SQLite</a></li><li><a href="https://docs.python.org/3/library/sqlite3.html">Модуль sqlite3 для Python</a></li></ul></section><section id="guided-practice" data-practice="13-sql-basics" class="guided-practice"><div class="practice-head"><span>Интерактивная практика</span><div class="practice-steps" aria-hidden="true"><i></i><i></i></div></div><h2>Какие строки попадут в отчёт?</h2><div class="practice-round" data-kind="number" data-answer="1700"><span class="practice-step">Задача 1 из 2</span><h4 tabindex="-1">Какую выручку покажет SUM после WHERE status = &#x27;paid&#x27;?</h4><div class="practice-paper"><div class="practice-context">Оплата 1 000 ₸ · отмена 500 ₸ · оплата 700 ₸</div><div class="practice-input" hidden><label class="practice-number">Ваш прогноз<input inputmode="decimal" autocomplete="off" placeholder="Введите число"></label><div class="practice-work" aria-hidden="true"></div></div></div><div class="practice-check" hidden><button class="check-answer" type="button">Проверить</button><details class="practice-hint"><summary>Подсказка</summary><p>Сначала проверьте статус каждой строки. Затем сложите оставшиеся суммы.</p></details></div><div class="practice-feedback" role="status" aria-atomic="true"></div><details class="practice-proof"><summary>Разбор и проверка в Python</summary><p>Остаются две оплаты на 1 000 и 700 ₸. Их сумма 1 700 ₸.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    db.executescript(&quot;&quot;&quot;
+        CREATE TABLE orders (amount INTEGER, status TEXT);
+        INSERT INTO orders VALUES (1000, &#x27;paid&#x27;), (500, &#x27;canceled&#x27;), (700, &#x27;paid&#x27;);
+    &quot;&quot;&quot;)
+    revenue, = db.execute(&quot;&quot;&quot;
+        SELECT SUM(amount) FROM orders WHERE status = &#x27;paid&#x27;
+    &quot;&quot;&quot;).fetchone()
+    print(revenue)</code></pre></div></details><noscript><details><summary>Сверить ответ</summary><p>1700</p></details></noscript></div><div class="practice-round" data-kind="number" data-answer="2"><span class="practice-step">Задача 2 из 2</span><h4 tabindex="-1">Сколько дат останется после HAVING SUM(amount) &gt;= 1700?</h4><div class="practice-paper"><div class="practice-context">Оплаты по датам: 1 декабря — 1 700 ₸, 2 декабря — 1 500 ₸, 3 декабря — 1 800 ₸.</div><div class="practice-input" hidden><label class="practice-number">Ваш прогноз<input inputmode="decimal" autocomplete="off" placeholder="Введите число"></label><div class="practice-work" aria-hidden="true"></div></div></div><div class="practice-check" hidden><button class="check-answer" type="button">Проверить</button><details class="practice-hint"><summary>Подсказка</summary><p>Порог включительный. Дата с выручкой ровно 1 700 ₸ подходит.</p></details></div><div class="practice-feedback" role="status" aria-atomic="true"></div><details class="practice-proof"><summary>Разбор и проверка в Python</summary><p>1 и 3 декабря проходят порог. 2 декабря выручка составила 1 500 ₸.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    rows = db.execute(&quot;&quot;&quot;
+        WITH orders(day, amount) AS (
+            VALUES (&#x27;01&#x27;, 1000), (&#x27;01&#x27;, 700), (&#x27;02&#x27;, 1500),
+                   (&#x27;03&#x27;, 800), (&#x27;03&#x27;, 600), (&#x27;03&#x27;, 400)
+        )
+        SELECT day, SUM(amount) AS revenue
+        FROM orders
+        GROUP BY day
+        HAVING SUM(amount) &gt;= 1700
+        ORDER BY day
+    &quot;&quot;&quot;).fetchall()
+    print(rows)
+    print(&quot;Число дат:&quot;, len(rows))</code></pre></div></details><noscript><details><summary>Сверить ответ</summary><p>2</p></details></noscript></div><button class="practice-next" type="button" hidden>Следующая задача →</button></section><section id="practice"><h2>Практика и файлы занятия</h2><p>Выполняйте ячейки по порядку. Ячейка A0 создаёт учебную базу SQLite в памяти. Для локального запуска нужен Jupyter с Python 3. Учебные данные уже есть в блокноте.</p><div class="actions"><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/13-sql-basics.ipynb" class="btn primary">Открыть практику в Colab</a><a href="../notebooks/13-sql-basics.ipynb" class="btn" download>Скачать блокнот</a></div><ul class="reading-list"><li><a href="../handouts/13-sql-basics/slides.pptx" download>Скачать презентацию PowerPoint</a></li><li><a href="../handouts/13-sql-basics/notes.md" download>Скачать конспект занятия</a></li></ul></section><section id="homework"><h2>Домашняя работа</h2><p>Запустите первую ячейку домашнего блокнота. Она создаёт отдельную базу с заказами за 4–5 декабря.</p><p><strong>Максимум 10 баллов.</strong></p><ol class="exercise"><li><strong>Список оплат · 3 балла</strong><p>Покажите номера и суммы оплат от 800 ₸ включительно. Отсортируйте их по сумме по убыванию, а при равенстве по номеру заказа.</p><p>Сверка по порядку: 201, 205, 202.</p></li><li><strong>Выручка по датам · 4 балла</strong><p>Для каждой даты посчитайте количество оплаченных заказов и выручку.</p><p>Сверка по суммам: 2 000 ₸ за 4 декабря, 1 900 ₸ за 5 декабря.</p></li><li><strong>Порог по выручке · 3 балла</strong><p>Оставьте даты с оплаченной выручкой от 2 000 ₸. Объясните одной фразой, почему условие по сумме записано в <code>HAVING</code>.</p><p>Порог включительный. Условие применяется к итогу за день.</p></li></ol><p>Сохраните блокнот с тремя запросами и их выводом.</p><div class="actions"><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/13-sql-basics-homework.ipynb" class="btn primary">Решать домашнюю работу в Colab</a><a href="../notebooks/13-sql-basics-homework.ipynb" class="btn" download>Скачать тетрадь для сдачи</a></div><p><a href="../handouts/13-sql-basics/homework.md" download>Скачать условия и критерии</a></p></section><nav class="pager" aria-label="Между занятиями"><a href="12-data-visualization.html?v=8809aa9a1e4c">Назад · Визуализация данных</a><a href="14-sql-joins-windows.html?v=8809aa9a1e4c#transition">Далее · JOIN и оконные функции</a></nav></article></div></main>
+  <footer class="foot"><div class="wrap foot-inner">
+    <p><strong>Data Science</strong> · Assylkhan Geniyat</p>
+    <nav aria-label="Ресурсы курса"><a href="../lessons/index.html?v=8809aa9a1e4c">Программа</a><a href="https://drive.google.com/drive/folders/1K83MMSPBBTlHrZSS0A0OPjuO8QI8KvS7">Google Диск</a><a href="https://github.com/kuromi1kow/braincode-data-science">GitHub</a><button class="theme-system" id="theme-system" type="button" aria-pressed="true" hidden>Тема как на устройстве</button></nav>
+  </div></footer>
+</body></html>
