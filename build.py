@@ -359,6 +359,8 @@ def search_targets(i, topic):
         examples = notebook_examples(topic['notebook'])
         for chapter in guide['chapters']:
             yield chapter['anchor'], chapter['title'], ''
+            for explanation in chapter.get('explanations', []):
+                yield explanation['id'], explanation['title'], ' '.join(explanation['paragraphs'])
             for number, title in section_groups.get(topic['slug'], {}).get(chapter['anchor'], []):
                 yield f'part-{number}', title, 'подраздел'
             for slide in chapter['slides']:
@@ -370,6 +372,8 @@ def search_targets(i, topic):
             yield lab['anchor'], lab['title'], 'интерактивная практика кафе'
         for number, entry in enumerate(guide['reading'], 1):
             yield f'book-entry-{number}', entry['title'], 'книга чтение учебник ' + entry['book']
+        for problem in guide.get('extra_practice', []):
+            yield problem['id'], problem['title'], problem['question']
         yield 'practice', 'Практика и файлы занятия', 'блокнот Colab ' + guide.get('dataset', '')
         yield 'homework', 'Домашняя работа', 'дз блокнот Colab'
     else:
@@ -402,6 +406,7 @@ def prepared_lesson(i, topic):
     groups = section_groups.get(topic['slug'], {})
     new_examples = section_examples.get(topic['slug'], {})
     dataset = guide.get('dataset')
+    extra_practice = guide.get('extra_practice', [])
     reading_label = guide.get('reading_label', 'Из книг')
     slides_link = (link(topic['presentation_url'], 'Открыть слайды') if 'presentation_url' in topic
                    else link(handouts+'slides.pptx', 'Скачать слайды', download=True))
@@ -412,33 +417,44 @@ def prepared_lesson(i, topic):
         nav.append((chapter['anchor'], chapter['title']))
         if explorer and chapter['anchor'] == explorer['after']:
             nav.append((explorer['anchor'], explorer['title']))
-    nav += [('book-text',reading_label),('guided-practice','Интерактивная практика'),('practice','Практика и файлы'),('homework','Домашняя работа')]
+    nav += [('book-text',reading_label),('guided-practice','Интерактивная практика')]
+    if extra_practice:
+        nav.append(('extra-practice', 'Задачи для тренировки'))
+    nav += [('practice','Практика и файлы'),('homework','Домашняя работа')]
     if topic['slug'] in reading:
         nav.append(('next-reading', 'Самостоятельное чтение'))
     first = chapters[0]['anchor']
     opening = 'transition' if bridge else first
+    shortcuts = [link('#'+opening, 'Начать лекцию')] if explorer else []
+    shortcuts.extend([slides_link, link('#book-text',reading_label)])
+    if extra_practice:
+        shortcuts.append(link('#extra-practice', 'Задачи для тренировки'))
+    shortcuts.append(link('#homework','Домашняя работа'))
     title = e(topic['title'])
     header = ('<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')+
               f' &nbsp;/&nbsp; Занятие {i+1:02} · {e(topic["week"])}</div><h1>{title}</h1>'+
               '<p class="intro">'+e(topic['summary'])+'</p>'+
               '<div class="actions">'+(link('#'+explorer['anchor'],'Разобрать пример','btn primary') if explorer else link('#'+opening,'Начать лекцию','btn primary'))+
               link('#guided-practice','Решить задачу','lesson-text-link') + link(COLAB+topic['notebook'],'Блокнот в Colab','lesson-text-link')+'</div>'+
-              lesson_shortcuts(([link('#'+opening,'Начать лекцию')] if explorer else [])+
-                               [slides_link, link('#book-text',reading_label),
-                                link('#homework','Домашняя работа')])+'</header>')
+              lesson_shortcuts(shortcuts)+'</header>')
     parts = [header,'<div class="layout">',section_menu(nav,reader=True),'<article class="reading">',bridge]
     for chapter in chapters:
         anchor = chapter['anchor']
         slides = chapter['slides']
         chapter_groups = dict(groups.get(anchor, []))
         chapter_examples = new_examples.get(anchor, [])
+        explanations = chapter.get('explanations', [])
         content = [section_lead(paths, anchor)]
         content.append(f'<p class="smallcap lecture-slide-range">Слайды {slides[0]["number"]}–{slides[-1]["number"]}</p>')
-        entries = [(f'part-{number}', title) for number, title in chapter_groups.items()]
+        entries = [(item['id'], item['title']) for item in explanations]
+        entries.extend((f'part-{number}', title) for number, title in chapter_groups.items())
         entries.extend((step['id'], step['title']) for step in chapter_examples)
         if entries:
             content.append(subsection_index(entries))
         content.extend(p(text) for text in chapter['paragraphs'])
+        for item in explanations:
+            content.append(f'<h3 id="{e(item["id"])}">{e(item["title"])}</h3>')
+            content.extend(p(text) for text in item['paragraphs'])
         if anchor == first and dataset:
             content.append('<p>'+link('../data/'+dataset,'Скачать '+dataset,download=True)+'</p>')
         level = 'h4' if chapter_groups else 'h3'
@@ -479,6 +495,13 @@ def prepared_lesson(i, topic):
         downloads.append(link(folder,'Студенческие материалы на Google Диске'))
     practice += '<ul class="reading-list">'+''.join('<li>'+item+'</li>' for item in downloads)+'</ul>'
     parts.append(guided_practice(topic['slug']))
+    if extra_practice:
+        exercises = subsection_index([(item['id'], item['title']) for item in extra_practice], 'Задачи')
+        for item in extra_practice:
+            exercises += f'<h3 id="{e(item["id"])}">{e(item["title"])}</h3>'+p(item['question'])
+            exercises += reveal('Открыть подсказку', p(item['hint']))
+            exercises += reveal('Сверить результат', p(item['answer']))
+        parts.append(section('extra-practice', 'Задачи для тренировки', exercises))
     parts.append(section('practice','Практика и файлы занятия',practice))
     hw = guide['homework']
     tasks = ''.join('<li><strong>'+e(item['title'])+'</strong>'+p(item['text'])+p(item['rubric'])+'</li>' for item in hw['tasks'])
