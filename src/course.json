@@ -662,5 +662,27 @@
     "reader": "lectures/14-sql-joins-windows",
     "notebook": "14-sql-joins-windows.ipynb",
     "homework_notebook": "14-sql-joins-windows-homework.ipynb"
+  },
+  {
+    "slug": "15-sql-window-functions",
+    "title": "Оконные функции SQL",
+    "module": "SQL",
+    "summary": "Дневная выручка, календарь и разница к прошлому дню. На SQLite разбираем рамки, LAG, LEAD, ранги и фильтрацию результата окна.",
+    "keywords": "sql sqlite окно оконные функции накопительный итог скользящее среднее lag lead last_value rank dense_rank row_number percent_rank cume_dist cte partition by rows range календарь",
+    "week": "14–20 декабря 2026",
+    "reader": "lectures/15-sql-window-functions",
+    "notebook": "15-sql-window-functions.ipynb",
+    "homework_notebook": "15-sql-window-functions-homework.ipynb"
+  },
+  {
+    "slug": "16-exploratory-data-analysis",
+    "title": "Разведочный анализ данных (EDA)",
+    "module": "Разведочный анализ данных",
+    "summary": "Проверяем данные о доставках, оцениваем пропуски, строим распределение и сравниваем районы с учётом размеров групп.",
+    "keywords": "eda разведочный анализ данных pandas аудит данных дубликаты пропуски размер группы медиана среднее iqr квартиль выброс гистограмма scatter корреляция доля опозданий расстояние доставка",
+    "week": "14–20 декабря 2026",
+    "reader": "lectures/16-exploratory-data-analysis",
+    "notebook": "16-exploratory-data-analysis.ipynb",
+    "homework_notebook": "16-exploratory-data-analysis-homework.ipynb"
   }
 ]

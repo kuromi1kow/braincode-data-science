@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta id="dark-chrome" name="theme-color" content="#1b272b" media="screen and (prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Дневная выручка, календарь и разница к прошлому дню. На SQLite разбираем рамки, LAG, LEAD, ранги и фильтрацию результата окна.">
+  <title>Оконные функции SQL · Tech Orda / BrainCode</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../assets/style.css?v=c72c78e808fe">
+  <link id="dark-palette" rel="stylesheet" href="../assets/dark.css?v=404f8c32d366" media="screen and (prefers-color-scheme: dark)">
+  <script src="../assets/theme.js?v=ec0bf41888a8"></script>
+  <script src="../assets/site.js?v=821db6a0dbb9" defer></script>
+<script defer src="../assets/guided-practice.js?v=4cd3e170b51e"></script><script defer src="../assets/figure-viewer.js?v=74eb2b9d22c3"></script><script defer src="../assets/python-cells.js?v=82c78cf2347d" data-plot-helper="../assets/browser_plot.py?v=56229fd4e259" data-worker="../assets/python-worker.js?v=c4727a8b62d3"></script>
+</head>
+<body data-page="lesson">
+  <a class="skip" href="#content">К содержанию</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../index.html?v=4879cd7d522f"><strong>BrainCode</strong><span class="partners">Astana Hub · Tech Orda</span></a>
+    <nav aria-label="Навигация курса"><a href="../index.html?v=4879cd7d522f">Главная</a><a href="../lessons/index.html?v=4879cd7d522f" aria-current="location">Программа</a><a href="../books.html?v=4879cd7d522f">Книги</a><a href="../materials.html?v=4879cd7d522f">Материалы</a></nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" hidden>
+      <img class="theme-moon" src="../assets/icons/moon.svg" width="18" height="18" alt="">
+      <img class="theme-sun" src="../assets/icons/sun.svg" width="18" height="18" alt="">
+      <span>Тёмная тема</span>
+    </button>
+  </div></header>
+  <main id="content" class="wrap" tabindex="-1"><header class="lesson-head"><div class="eyebrow"><a href="index.html?v=4879cd7d522f">Программа</a> &nbsp;/&nbsp; Занятие 15 · 14–20 декабря 2026</div><h1>Оконные функции SQL</h1><p class="intro">Дневная выручка, календарь и разница к прошлому дню. На SQLite разбираем рамки, LAG, LEAD, ранги и фильтрацию результата окна.</p><div class="actions"><a href="#transition" class="btn primary">Начать лекцию</a><a href="#guided-practice" class="lesson-text-link">Решить задачу</a><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/15-sql-window-functions.ipynb" class="lesson-text-link">Блокнот в Colab</a></div><details class="extra-materials"><summary>Задания и материалы</summary><nav class="lesson-shortcuts" aria-label="Материалы занятия"><a href="../handouts/15-sql-window-functions/slides.pptx" download>Скачать слайды</a><a href="#book-text">Чтение</a><a href="#extra-practice">Задачи для тренировки</a><a href="#homework">Домашняя работа</a></nav></details></header><div class="layout"><aside class="rail" id="section-index"><details class="section-menu" open>
+      <summary>Содержание<span class="current-section" aria-hidden="true"></span></summary>
+      <nav aria-label="Содержание страницы"><a href="#transition">Переход к теме</a><a href="#grain-and-calendar">От заказов к дневной таблице</a><a href="#running-totals">Накопление и скользящие окна</a><a href="#neighbor-rows">LAG, LEAD и сравнение периодов</a><a href="#rank-per-client">Нумерация и рейтинги клиентов</a><a href="#window-report">Фильтрация окон и проверка отчёта</a><a href="#book-text">Чтение</a><a href="#guided-practice">Интерактивная практика</a><a href="#extra-practice">Задачи для тренировки</a><a href="#practice">Практика и файлы</a><a href="#homework">Домашняя работа</a></nav>
+<div class="reader-tools" hidden>
+        <span class="smallcap">Размер текста</span>
+        <div class="type-buttons">
+          <button id="normal-type" aria-pressed="true" type="button">Обычный</button>
+          <button id="large-type" aria-pressed="false" type="button">Крупный</button>
+        </div>
+      </div></details></aside><article class="reading"><section id="transition"><h2>От накопления по заказам к накоплению по датам</h2><p>В занятии 14 окно сохранило покупки отдельных клиентов. Теперь подготовим одну строку на день и проверим, какой вид отчёта получится.</p><p class="transition-back"><a href="14-sql-joins-windows.html?v=4879cd7d522f#windows">Повторить PARTITION BY и рамку</a></p><p>Сначала сложите суммы дня, затем выполните оконное накопление на дневной таблице.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    rows = db.execute(&#x27;&#x27;&#x27;
+        WITH orders(day, amount) AS (VALUES (1, 800), (2, 1000), (2, 600)),
+        daily AS (SELECT day, SUM(amount) AS revenue FROM orders GROUP BY day)
+        SELECT day, revenue,
+               SUM(revenue) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING)
+        FROM daily ORDER BY day
+    &#x27;&#x27;&#x27;).fetchall()
+    print(rows)</code></pre></div><details><summary>Сверить вывод примера</summary><pre class="out">[(1, 800, 800), (2, 1600, 2400)]</pre></details><div class="checkpoint"><p>Сколько строк получилось у отчёта за два дня?</p><details><summary>Сверить рассуждение</summary><p>Две. Сначала GROUP BY свёл три заказа к двум датам.</p></details></div></section><section id="grain-and-calendar"><h2>От заказов к дневной таблице</h2><p class="smallcap lecture-slide-range">Слайды 1–5</p><div class="inside-toc subsection-index"><p class="smallcap">Подразделы</p><ol><li><a href="#windows-grain">Детализация входит в формулу</a></li><li><a href="#windows-calendar-data">Календарь, ноль и отсутствующая выгрузка</a></li><li><a href="#window-grain-check">Сверить сумму заказа и дневной сводки</a></li><li><a href="#window-calendar-zero">Добавить 5 декабря через календарь</a></li></ol></div><p>В наборе восемь оплаченных заказов и пять дат с оплатой. Соберём одну строку на дату и проверим, что происходит с отсутствующим 5 декабря.</p><h3 id="windows-grain">Детализация входит в формулу</h3><p>Прежде чем писать <code>OVER</code>, назовите смысл одной строки результата. В истории покупок строка соответствует заказу, в отчёте об изменении выручки — дню, а в таблице с первыми покупками — клиенту. Место окна в запросе зависит от того, какую таблицу вы хотите видеть на этом шаге.</p><p>У дня 2 три заказа на 1 000, 600 и 1 000 ₸. Окно на таблице заказов видит три строки этого дня. Сначала сверните их через <code>GROUP BY day</code>, если на выходе нужен один факт о дне. Так вы сравните 2 600 ₸ с итогом соседней даты.</p><p>Проверка до окна проста. Выполните <code>SELECT * FROM daily ORDER BY day</code>. Даты должны идти по одной строке, а сумма столбца <code>revenue</code> должна дать 7 200 ₸. Повторяющийся день выдаёт ошибку детализации до расчёта окна.</p><h3 id="windows-calendar-data">Календарь, ноль и отсутствующая выгрузка</h3><p>Сводка по операциям содержит только встречавшиеся даты. Календарь задаёт все даты из интересующего периода. Используйте календарь слева, присоедините агрегированные операции через <code>LEFT JOIN</code> и оставьте признак отсутствия совпадения.</p><p>Заполняйте отсутствующую дневную сумму нулём, если выгрузка полная и в этот день действительно не было оплат. Если файл за день не получен, оставьте <code>NULL</code> до проверки данных. При сравнении двух дней неизвестная база даёт неизвестную разницу.</p><p>В рабочем отчёте календарь обычно хранит даты в формате <code>YYYY-MM-DD</code>, день недели и признак праздника. В основной базе урока <code>day</code> — номер декабрьского дня. Для границ месяца выбирайте полноценные даты и явно задавайте временную зону выгрузки.</p><h3 id="slide-1">Оконные функции SQL</h3><p>Как сравнить соседние записи и найти лучшие заказы</p><h3 id="slide-2">Что означает «на предыдущий день»?</h3><p>6 декабря в отчёте на 200 ₸ больше, чем в предыдущей записи</p><div class="scroll-table"><table><caption>Последние даты в учебном отчёте</caption><thead><tr><th scope="col">День декабря</th><th scope="col">Выручка, ₸</th></tr></thead><tbody><tr><td>4</td><td>1200</td></tr><tr><td>6</td><td>1400</td></tr></tbody></table></div><h3 id="slide-3">Восемь оплаченных заказов</h3><p>Одна строка соответствует одному заказу</p><div class="scroll-table"><table><caption>orders, 1–6 декабря 2026</caption><thead><tr><th scope="col">id</th><th scope="col">client</th><th scope="col">day</th><th scope="col">amount, ₸</th></tr></thead><tbody><tr><td>201</td><td>Алия</td><td>1</td><td>800</td></tr><tr><td>202</td><td>Алия</td><td>2</td><td>1000</td></tr><tr><td>203</td><td>Данияр</td><td>2</td><td>600</td></tr><tr><td>204</td><td>Алия</td><td>2</td><td>1000</td></tr><tr><td>205</td><td>Данияр</td><td>3</td><td>1200</td></tr><tr><td>206</td><td>Данияр</td><td>4</td><td>1200</td></tr><tr><td>207</td><td>Алия</td><td>6</td><td>500</td></tr><tr><td>208</td><td>Данияр</td><td>6</td><td>900</td></tr></tbody></table></div><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.execute(&quot;&quot;&quot;CREATE TABLE orders (
+    id INTEGER PRIMARY KEY,
+    client TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    amount INTEGER NOT NULL
+)&quot;&quot;&quot;)
+db.executemany(&quot;INSERT INTO orders VALUES (?, ?, ?, ?)&quot;, [(201, &#x27;Алия&#x27;, 1, 800), (202, &#x27;Алия&#x27;, 2, 1000), (203, &#x27;Данияр&#x27;, 2, 600), (204, &#x27;Алия&#x27;, 2, 1000), (205, &#x27;Данияр&#x27;, 3, 1200), (206, &#x27;Данияр&#x27;, 4, 1200), (207, &#x27;Алия&#x27;, 6, 500), (208, &#x27;Данияр&#x27;, 6, 900)])
+
+def show(query):
+    cur = db.execute(query)
+    rows = cur.fetchall()
+    print(&quot; | &quot;.join(c[0] for c in cur.description))
+    for row in rows:
+        print(&quot; | &quot;.join(str(x) if x is not None else &quot;NULL&quot; for x in row))
+    return rows
+
+data = show(&quot;SELECT * FROM orders ORDER BY id&quot;)</code></pre></div><details><summary>Сверить вывод ячейки A0</summary><pre class="out">id | client | day | amount
+201 | Алия | 1 | 800
+202 | Алия | 2 | 1000
+203 | Данияр | 2 | 600
+204 | Алия | 2 | 1000
+205 | Данияр | 3 | 1200
+206 | Данияр | 4 | 1200
+207 | Алия | 6 | 500
+208 | Данияр | 6 | 900</pre></details><h3 id="slide-4">Заказ и день отвечают на разные вопросы</h3><p>Перед расчётом решаем, что означает строка результата</p><div class="scroll-table"><table><caption>Единица результата</caption><thead><tr><th scope="col">Вопрос</th><th scope="col">Одна строка</th></tr></thead><tbody><tr><td>Первая покупка клиента</td><td>Заказ</td></tr><tr><td>Выручка по дням</td><td>День</td></tr></tbody></table></div><h3 id="slide-5">GROUP BY готовит дневной отчёт</h3><p>Три заказа за 2 декабря складываются в 2 600 ₸</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT day, SUM(amount) AS revenue
+FROM orders
+GROUP BY day
+ORDER BY day
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A1</summary><pre class="out">day | revenue
+1 | 800
+2 | 2600
+3 | 1200
+4 | 1200
+6 | 1400</pre></details><div class="worked-example"><h3 id="window-grain-check">Сверить сумму заказа и дневной сводки</h3><p>Два заказа в день 2 и один в день 4. Сравните число строк до и после группировки.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH orders(day, amount) AS (VALUES (2, 1000), (2, 600), (4, 1200)),
+daily AS (SELECT day, SUM(amount) AS revenue FROM orders GROUP BY day)
+SELECT (SELECT COUNT(*) FROM orders) AS orders_n,
+       COUNT(*) AS days_n,
+       (SELECT SUM(amount) FROM orders) AS from_orders,
+       SUM(revenue) AS from_days
+FROM daily
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">orders_n | days_n | from_orders | from_days
+3 | 2 | 2800 | 2800</pre><p>Три заказа превращаются в две дневные строки и сохраняют 2 800 ₸. Добавьте второй заказ за день 4 и проверьте, что число дней не изменится.</p></details></div><div class="worked-example"><h3 id="window-calendar-zero">Добавить 5 декабря через календарь</h3><p>Сделайте две колонки. Первая хранит наблюдаемую сумму, вторая считает отсутствие оплат нулём, если выгрузка полная.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH calendar(day) AS (VALUES (4), (5), (6)),
+daily(day, revenue) AS (VALUES (4, 1200), (6, 1400))
+SELECT c.day, d.revenue AS observed,
+       COALESCE(d.revenue, 0) AS complete_feed,
+       d.day IS NULL AS missing_group
+FROM calendar AS c LEFT JOIN daily AS d USING (day)
+ORDER BY c.day
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">day | observed | complete_feed | missing_group
+4 | 1200 | 1200 | 0
+5 | NULL | 0 | 1
+6 | 1400 | 1400 | 0</pre><p>У дня 5 признак отсутствующей группы равен 1. В отчёте по полной выгрузке эта строка даёт 0 ₸.</p></details></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Сколько строк нужно для отчёта за все календарные дни с 1 по 6 декабря?</p><details><summary>Сверить ответ</summary><p>Шесть. Дневная сводка по заказам вернёт пять строк, поэтому для полного периода нужен календарь.</p></details></div></section><section id="running-totals"><h2>Накопление и скользящие окна</h2><p class="smallcap lecture-slide-range">Слайды 6–8</p><div class="inside-toc subsection-index"><p class="smallcap">Подразделы</p><ol><li><a href="#windows-frame-choices">Как вручную прочитать границы рамки</a></li><li><a href="#windows-peers-and-names">Группы равных ключей и именованные окна</a></li><li><a href="#window-moving-calendar">Среднее за три записи и три дня</a></li><li><a href="#window-named">Сумма и счётчик в одном WINDOW</a></li></ol></div><p>По дневной таблице можно посчитать сумму с начала периода или показатель за последние несколько дней. Результат зависит от границ рамки.</p><h3 id="windows-frame-choices">Как вручную прочитать границы рамки</h3><p><code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> включает все строки раздела до текущей включительно. Для накопления внутри клиента добавьте <code>PARTITION BY client</code>. Если раздел — вся дневная таблица, накопление начнётся только один раз.</p><p>У скользящего среднего <code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code> на старте доступны одна или две строки. <code>AVG</code> делит на число известных значений в рамке. Если бизнес ждёт только полноценные три замера, выведите рядом <code>COUNT(revenue) OVER (...)</code> и оставьте значения там, где счётчик равен трём.</p><p>Рамка <code>ROWS</code> измеряется строками. Дни 3, 4 и 6 входят в три последние записи к 6 декабря. Для календарного окна на три дня к той же дате потребуются 4, 5 и 6 декабря. Сначала добавьте календарь с оговорённым смыслом пропусков.</p><h3 id="windows-peers-and-names">Группы равных ключей и именованные окна</h3><p>Две записи с одинаковыми ключами сортировки — равные строки для целей <code>RANGE</code> и <code>GROUPS</code>. В SQLite стандартная рамка с <code>ORDER BY</code> включает группу текущего ключа целиком. Поэтому бегущая сумма с сортировкой только по дате может показать одинаковое значение двум заказам одного дня.</p><p>Укажите <code>ORDER BY day, id</code> и рамку <code>ROWS</code>, чтобы накопление менялось после каждого заказа. Если нужен один общий результат за весь день, сохраните сортировку по дате или заранее агрегируйте заказы до дневной таблицы.</p><p>Предложение <code>WINDOW w AS (...)</code> позволяет применить одну и ту же рамку к сумме, среднему и счётчику. Оно помогает сверять метрики, особенно когда границы окна пересматривают.</p><h3 id="slide-6">Дневная сумма и накопление</h3><p>К вечеру 2 декабря кафе получило 3 400 ₸ за период</p><div class="scroll-table"><table><caption>Первые три даты</caption><thead><tr><th scope="col">День</th><th scope="col">За день, ₸</th><th scope="col">Накоплено, ₸</th></tr></thead><tbody><tr><td>1</td><td>800</td><td>800</td></tr><tr><td>2</td><td>2600</td><td>3400</td></tr><tr><td>3</td><td>1200</td><td>4600</td></tr></tbody></table></div><h3 id="slide-7">SUM OVER накапливает сумму по датам</h3><p>Последняя строка показывает общий итог в 7 200 ₸</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+WITH daily AS (
+  SELECT day, SUM(amount) AS revenue
+  FROM orders GROUP BY day
+)
+SELECT day, revenue,
+       SUM(revenue) OVER (
+         ORDER BY day
+         ROWS UNBOUNDED PRECEDING
+       ) AS running
+FROM daily ORDER BY day
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A2</summary><pre class="out">day | revenue | running
+1 | 800 | 800
+2 | 2600 | 3400
+3 | 1200 | 4600
+4 | 1200 | 5800
+6 | 1400 | 7200</pre></details><h3 id="slide-8">У даты 6 две возможные точки отсчёта</h3><p>Календарь и готовый отчёт содержат разные строки</p><div class="scroll-table"><table><caption>Точка отсчёта для 6 декабря</caption><thead><tr><th scope="col">Какая предыдущая дата</th><th scope="col">Дата</th></tr></thead><tbody><tr><td>По обычному календарю</td><td>5 декабря</td></tr><tr><td>В таблице выручки</td><td>4 декабря</td></tr></tbody></table></div><div class="worked-example"><h3 id="window-moving-calendar">Среднее за три записи и три дня</h3><p>Допустим, 5 декабря точно не было оплат. Сравните последнее среднее до и после добавления нулевого дня.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH daily(day, revenue) AS (VALUES (3, 1200), (4, 1200), (6, 1400)),
+calendar(day) AS (VALUES (3), (4), (5), (6)),
+recorded AS (
+  SELECT day, AVG(revenue) OVER (
+    ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+  ) AS avg_three FROM daily
+),
+calendar_average AS (
+  SELECT day, AVG(COALESCE(revenue, 0)) OVER (
+    ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+  ) AS avg_three
+  FROM calendar LEFT JOIN daily USING (day)
+)
+SELECT r.day, ROUND(r.avg_three, 1) AS by_records,
+       ROUND(c.avg_three, 1) AS by_calendar
+FROM recorded AS r JOIN calendar_average AS c USING (day)
+WHERE r.day = 6
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">day | by_records | by_calendar
+6 | 1266.7 | 866.7</pre><p>По записям выходит 1 266,7 ₸, по календарю 866,7 ₸. Последний вариант использует дни 4, 5 и 6.</p></details></div><div class="worked-example"><h3 id="window-named">Сумма и счётчик в одном WINDOW</h3><p>Именованное окно применяет те же три позиции к среднему, сумме и числу известных дней.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH daily(day, revenue) AS (VALUES (3, 1200), (4, 1200), (5, NULL), (6, 1400))
+SELECT day, COUNT(revenue) OVER w AS observed,
+       SUM(revenue) OVER w AS total, ROUND(AVG(revenue) OVER w, 1) AS average
+FROM daily
+WINDOW w AS (ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)
+ORDER BY day
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">day | observed | total | average
+3 | 1 | 1200 | 1200.0
+4 | 2 | 2400 | 1200.0
+5 | 2 | 2400 | 1200.0
+6 | 2 | 2600 | 1300.0</pre><p>У 6 декабря две известные суммы в рамке из трёх строк. Среднее 1 300 ₸. Добавьте <code>CASE WHEN COUNT(revenue) OVER w = 3 THEN AVG(revenue) OVER w END</code>, чтобы скрыть неполные окна.</p></details></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Каково накопление к 4 декабря?</p><details><summary>Сверить ответ</summary><p>1–4 декабря дали 800 + 2 600 + 1 200 + 1 200 = 5 800 ₸.</p></details></div></section><section id="neighbor-rows"><h2>LAG, LEAD и сравнение периодов</h2><p class="smallcap lecture-slide-range">Слайды 9–12</p><div class="inside-toc subsection-index"><p class="smallcap">Подразделы</p><ol><li><a href="#windows-offset">Смещение, значение по умолчанию и первая строка</a></li><li><a href="#windows-absolute-relative">Абсолютное и процентное изменение</a></li><li><a href="#window-lag-relative">Вычислить разницу в тенге и в процентах</a></li><li><a href="#window-next-visit">Найти паузу до следующей покупки через LEAD</a></li><li><a href="#window-last-frame">Увидеть последнее значение раздела через LAST_VALUE</a></li></ol></div><p>Предыдущая строка может быть за предыдущую дату или за более ранний день. Эти две метрики отвечают на разные вопросы.</p><h3 id="windows-offset">Смещение, значение по умолчанию и первая строка</h3><p><code>LAG(value)</code> возвращает значение предыдущей строки, <code>LEAD(value)</code> — следующей. Второй аргумент задаёт число строк смещения. Например, <code>LAG(revenue, 2)</code> возвращает сумму за две записи назад. При <code>PARTITION BY client</code> переход через границу клиента не происходит.</p><p>Третий аргумент <code>LAG(revenue, 1, 0)</code> даёт ноль, когда строки на этой позиции нет. Если строка существует и её <code>revenue</code> равно <code>NULL</code>, результат тоже останется <code>NULL</code>. Для первой даты обычно оставляют пропуск, чтобы не объявить всю её выручку приростом.</p><p>В SQLite <code>LAG</code> и <code>LEAD</code> ориентируются на порядок строк в разделе и игнорируют границы рамки. А <code>FIRST_VALUE</code> и <code>LAST_VALUE</code> читают значения внутри рамки. Это различие видно в примере с последней оплатой.</p><h3 id="windows-absolute-relative">Абсолютное и процентное изменение</h3><p>Абсолютное изменение измеряется в тенге. У 6 декабря по сравнению с предыдущей записью выручка выросла на 1 400 − 1 200 = 200 ₸. Процентное изменение делит 200 на прежние 1 200 и даёт около 16,7%.</p><p>Называйте базу сравнения. Если полного календаря нет, пишите «к предыдущей записи». При календарном сравнении с нулём абсолютный прирост определён, а процентный не имеет конечного значения. <code>NULLIF(previous, 0)</code> оставляет процент пустым.</p><p>Для диагностики выводите предыдущую дату и предыдущую сумму рядом. Если отчёт показывает только процент, случай со сравнением через пропущенный день трудно обнаружить.</p><h3 id="slide-9">LAG смотрит на соседнюю строку</h3><p>Берём сумму из предыдущей строки в выбранном порядке</p><div class="scroll-table"><table><caption>Первые три даты</caption><thead><tr><th scope="col">День</th><th scope="col">Сумма, ₸</th><th scope="col">Предыдущая, ₸</th></tr></thead><tbody><tr><td>1</td><td>800</td><td>NULL</td></tr><tr><td>2</td><td>2600</td><td>800</td></tr><tr><td>3</td><td>1200</td><td>2600</td></tr></tbody></table></div><h3 id="slide-10">LAG возвращает предыдущую сумму</h3><p>У 6 декабря предыдущая запись на 1 200 ₸</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+WITH daily AS (
+  SELECT day, SUM(amount) AS revenue
+  FROM orders GROUP BY day
+)
+SELECT day, revenue,
+       LAG(revenue) OVER (
+         ORDER BY day
+       ) AS prev
+FROM daily ORDER BY day
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A3</summary><pre class="out">day | revenue | prev
+1 | 800 | NULL
+2 | 2600 | 800
+3 | 1200 | 2600
+4 | 1200 | 1200
+6 | 1400 | 1200</pre></details><h3 id="slide-11">У первой даты нет сравнения</h3><p>Для 1 декабря предыдущая сумма будет NULL</p><div class="scroll-table"><table><caption>Как читать результат</caption><thead><tr><th scope="col">Значение</th><th scope="col">Смысл</th></tr></thead><tbody><tr><td>NULL</td><td>Нет базы сравнения</td></tr><tr><td>0 ₸</td><td>Выручка совпала с предыдущей записью</td></tr></tbody></table></div><h3 id="slide-12">Разница равна сумме минус LAG</h3><p>Знак показывает направление изменения</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+WITH daily AS (
+  SELECT day, SUM(amount) AS revenue
+  FROM orders GROUP BY day
+)
+SELECT day, revenue,
+       revenue - LAG(revenue) OVER (
+         ORDER BY day
+       ) AS change
+FROM daily ORDER BY day
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A4</summary><pre class="out">day | revenue | change
+1 | 800 | NULL
+2 | 2600 | 1800
+3 | 1200 | -1400
+4 | 1200 | 0
+6 | 1400 | 200</pre></details><div class="worked-example"><h3 id="window-lag-relative">Вычислить разницу в тенге и в процентах</h3><p>Посчитайте обе разницы и покажите день, с которым идёт сравнение.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH daily(day, revenue) AS (VALUES (4, 1200), (6, 1400), (7, 0), (8, 900)),
+baseline AS (
+  SELECT day, revenue,
+         LAG(day) OVER (ORDER BY day) AS prev_day,
+         LAG(revenue) OVER (ORDER BY day) AS prev
+  FROM daily
+)
+SELECT day, prev_day, revenue - prev AS delta,
+       ROUND(100.0 * (revenue - prev) / NULLIF(prev, 0), 1) AS delta_pct
+FROM baseline ORDER BY day
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">day | prev_day | delta | delta_pct
+4 | NULL | NULL | NULL
+6 | 4 | 200 | 16.7
+7 | 6 | -1400 | -100.0
+8 | 7 | 900 | NULL</pre><p>У 6 декабря разница +200 ₸ и 16,7%. У 8 декабря абсолютная разница 900 ₸, процент пустой из-за нулевой базы.</p></details></div><div class="worked-example"><h3 id="window-next-visit">Найти паузу до следующей покупки через LEAD</h3><p>Разделите покупки по клиентам и найдите, сколько дней проходит до следующей записи этого же клиента.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH orders(client, id, day) AS (
+  VALUES (&#x27;Алия&#x27;, 202, 2), (&#x27;Алия&#x27;, 204, 2), (&#x27;Алия&#x27;, 207, 6),
+         (&#x27;Данияр&#x27;, 206, 4), (&#x27;Данияр&#x27;, 208, 6)
+)
+SELECT client, id, day,
+       LEAD(day) OVER (PARTITION BY client ORDER BY day, id) - day AS days_until_next
+FROM orders ORDER BY client, day, id
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">client | id | day | days_until_next
+Алия | 202 | 2 | 0
+Алия | 204 | 2 | 4
+Алия | 207 | 6 | NULL
+Данияр | 206 | 4 | 2
+Данияр | 208 | 6 | NULL</pre><p>Между 202 и 204 прошло 0 дней, от 204 до 207 четыре дня. Последний заказ каждого клиента получает <code>NULL</code>.</p></details></div><div class="worked-example"><h3 id="window-last-frame">Увидеть последнее значение раздела через LAST_VALUE</h3><p>Сравните рамку по умолчанию с рамкой до конца раздела.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH daily(day, revenue) AS (VALUES (4, 1200), (6, 1400), (7, 900))
+SELECT day, revenue,
+       LAST_VALUE(revenue) OVER (ORDER BY day) AS through_today,
+       LAST_VALUE(revenue) OVER (
+         ORDER BY day ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+       ) AS final_day_value
+FROM daily ORDER BY day
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">day | revenue | through_today | final_day_value
+4 | 1200 | 1200 | 900
+6 | 1400 | 1400 | 900
+7 | 900 | 900 | 900</pre><p>Первая рамка заканчивается текущей строкой, а последняя смотрит до конца всего периода. У каждой даты в <code>final_day_value</code> указано 900 ₸.</p></details></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Почему у 6 декабря LAG показывает 4 декабря?</p><details><summary>Сверить ответ</summary><p>5 декабря отсутствует во входной таблице окна. После сортировки соседняя строка относится к 4 декабря.</p></details></div></section><section id="rank-per-client"><h2>Нумерация и рейтинги клиентов</h2><p class="smallcap lecture-slide-range">Слайды 13–16</p><div class="inside-toc subsection-index"><p class="smallcap">Подразделы</p><ol><li><a href="#windows-three-ranks">Как трактовать равенство в рейтинге</a></li><li><a href="#windows-share-percentile">Доля покупок и относительное место</a></li><li><a href="#window-top-rules">Сравнить три способа взять первые два места</a></li><li><a href="#window-percent-rank">Проверить PERCENT_RANK и CUME_DIST</a></li><li><a href="#window-partition-share">Доля заказа внутри клиента и всего кафе</a></li></ol></div><p>Сформулируйте, нужны ли строго N строк, все заказы на первых N местах или заказы с N наибольшими различными суммами.</p><h3 id="windows-three-ranks">Как трактовать равенство в рейтинге</h3><p><code>ROW_NUMBER</code> назначает по одному номеру каждой строке. Добавьте уникальный <code>id</code> к сортировке, если нужен предсказуемый победитель при равных суммах. Для первой покупки используйте <code>ORDER BY day, id</code>, для крупнейшей <code>ORDER BY amount DESC, id</code>.</p><p>Равные суммы получают одинаковые <code>RANK</code> и <code>DENSE_RANK</code>, когда окно сортируется только по сумме. Ряд 1 000, 1 000, 800, 500 даст места 1, 1, 3, 4 и уровни 1, 1, 2, 3. Добавьте <code>id</code> во внешний <code>ORDER BY</code>, чтобы порядок выдачи был устойчивым и равенство мест сохранилось.</p><p>Если условие говорит «все заказы на максимальную сумму», фильтруйте <code>RANK() = 1</code> на внешнем уровне. Если нужно «один крупнейший заказ», фильтруйте по <code>ROW_NUMBER() = 1</code>. Максимум по каждому клиенту требует отдельного раздела.</p><h3 id="windows-share-percentile">Доля покупок и относительное место</h3><p>Место показывает порядок, а доля — вклад в деньги. Заказ на 1 000 ₸ составляет примерно 30,3% от 3 300 ₸ выручки Алии. Из двух соседних мест нельзя вывести, насколько различаются их суммы.</p><p><code>PERCENT_RANK()</code> масштабирует позицию по числу строк через <code>(rank - 1) / (n - 1)</code> и для одиночной строки возвращает ноль. <code>CUME_DIST()</code> берёт долю строк до конца группы равных ключей включительно. Направление <code>ORDER BY</code> влияет на то, как читать обе величины.</p><p>На четырёх заказах маленькое изменение данных сильно сдвигает относительную позицию. Публикуйте абсолютное место, количество заказов в группе и правило равенства, если от отчёта зависит отбор.</p><h3 id="slide-13">ROW_NUMBER нумерует заказы клиента</h3><p>Нумерация заново начинается для каждого имени</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT client, id,
+       ROW_NUMBER() OVER (
+         PARTITION BY client
+         ORDER BY day, id
+       ) AS rn
+FROM orders
+ORDER BY client, rn
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A5</summary><pre class="out">client | id | rn
+Алия | 201 | 1
+Алия | 202 | 2
+Алия | 204 | 3
+Алия | 207 | 4
+Данияр | 203 | 1
+Данияр | 205 | 2
+Данияр | 206 | 3
+Данияр | 208 | 4</pre></details><h3 id="slide-14">Как присвоить место при равной сумме?</h3><p>У Алии два заказа по 1 000 ₸</p><div class="scroll-table"><table><caption>Покупки Алии по сумме</caption><thead><tr><th scope="col">Заказ</th><th scope="col">Сумма, ₸</th></tr></thead><tbody><tr><td>202</td><td>1000</td></tr><tr><td>204</td><td>1000</td></tr><tr><td>201</td><td>800</td></tr><tr><td>207</td><td>500</td></tr></tbody></table></div><h3 id="slide-15">RANK оставляет пропуск при равенстве</h3><p>DENSE_RANK нумерует соседние уровни подряд</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+SELECT id, amount,
+       RANK() OVER (
+         ORDER BY amount DESC
+       ) AS place,
+       DENSE_RANK() OVER (
+         ORDER BY amount DESC
+       ) AS level
+FROM orders
+WHERE client = &#x27;Алия&#x27;
+ORDER BY amount DESC, id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A6</summary><pre class="out">id | amount | place | level
+202 | 1000 | 1 | 1
+204 | 1000 | 1 | 1
+201 | 800 | 3 | 2
+207 | 500 | 4 | 3</pre></details><h3 id="slide-16">У двух ORDER BY разные задачи</h3><p>Внутри окна задаём сравнение, снаружи порядок показа</p><div class="scroll-table"><table><caption>Роли сортировки</caption><thead><tr><th scope="col">Где стоит</th><th scope="col">На что влияет</th></tr></thead><tbody><tr><td>Внутри OVER</td><td>Что считается соседним или равным</td></tr><tr><td>В конце SELECT</td><td>В какой очереди увидим ответ</td></tr></tbody></table></div><div class="worked-example"><h3 id="window-top-rules">Сравнить три способа взять первые два места</h3><p>Предскажите, сколько строк вернёт каждый вариант ограничения двумя местами.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH orders(id, amount) AS (VALUES (202, 1000), (204, 1000), (201, 800), (207, 500)),
+ranked AS (
+  SELECT id, ROW_NUMBER() OVER (ORDER BY amount DESC, id) AS rn,
+         RANK() OVER (ORDER BY amount DESC) AS position,
+         DENSE_RANK() OVER (ORDER BY amount DESC) AS band
+  FROM orders
+)
+SELECT SUM(rn &lt;= 2) AS two_rows, SUM(position &lt;= 2) AS top_two_places,
+       SUM(band &lt;= 2) AS top_two_amounts
+FROM ranked
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">two_rows | top_two_places | top_two_amounts
+2 | 2 | 3</pre><p>Первые две строки и два первых места дают по два заказа. Два уровня сумм дают три заказа, включая чек на 800 ₸.</p></details></div><div class="worked-example"><h3 id="window-percent-rank">Проверить PERCENT_RANK и CUME_DIST</h3><p>Расположите чеки от меньшего к большему. У двух последних чеков одинаковая сумма.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH orders(id, amount) AS (VALUES (207, 500), (201, 800), (202, 1000), (204, 1000))
+SELECT id, amount,
+       ROUND(PERCENT_RANK() OVER (ORDER BY amount), 2) AS percent_rank,
+       ROUND(CUME_DIST() OVER (ORDER BY amount), 2) AS through_peers
+FROM orders ORDER BY amount, id
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">id | amount | percent_rank | through_peers
+207 | 500 | 0.0 | 0.25
+201 | 800 | 0.33 | 0.5
+202 | 1000 | 0.67 | 1.0
+204 | 1000 | 0.67 | 1.0</pre><p>У суммы 800 ₸ относительное место 0,33, а доля заказов до неё включительно 0,5. У обоих чеков на 1 000 ₸ одинаковые значения каждой из метрик.</p></details></div><div class="worked-example"><h3 id="window-partition-share">Доля заказа внутри клиента и всего кафе</h3><p>Одной строке заказа нужны два знаменателя. Сравните доли у покупки на 1 000 ₸.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH orders(client, id, amount) AS (
+  VALUES (&#x27;Алия&#x27;, 202, 1000), (&#x27;Алия&#x27;, 204, 1000),
+         (&#x27;Данияр&#x27;, 203, 600), (&#x27;Данияр&#x27;, 205, 1200)
+)
+SELECT client, id,
+       ROUND(100.0 * amount / SUM(amount) OVER (PARTITION BY client), 1) AS in_client,
+       ROUND(100.0 * amount / SUM(amount) OVER (), 1) AS in_cafe
+FROM orders ORDER BY client, id
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">client | id | in_client | in_cafe
+Алия | 202 | 50.0 | 26.3
+Алия | 204 | 50.0 | 26.3
+Данияр | 203 | 33.3 | 15.8
+Данияр | 205 | 66.7 | 31.6</pre><p>Заказ 202 даёт 50% выручки Алии в примере и 26,3% суммы кафе. <code>PARTITION BY</code> меняет знаменатель, сохраняя все четыре строки.</p></details></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Какие места у заказа Алии на 800 ₸, если два её чека по 1 000 ₸ делят первое?</p><details><summary>Сверить ответ</summary><p>3 по RANK и 2 по DENSE_RANK.</p></details></div></section><section id="window-report"><h2>Фильтрация окон и проверка отчёта</h2><p class="smallcap lecture-slide-range">Слайды 17–24</p><div class="inside-toc subsection-index"><p class="smallcap">Подразделы</p><ol><li><a href="#windows-two-filter-stages">Фильтр до окна и после окна</a></li><li><a href="#windows-audit">Контрольные суммы и крайние строки</a></li><li><a href="#window-filter-comparison">Проверить LAG при раннем и позднем фильтре</a></li><li><a href="#window-report-project">Мини-проект дневного отчёта кафе</a></li></ol></div><p>Внутренний набор задаёт, какие строки участвуют в расчёте. Внешний фильтр задаёт, какие строки показать читателю.</p><h3 id="windows-two-filter-stages">Фильтр до окна и после окна</h3><p>Определите, кого ранжировать. Статус оплаченного заказа обычно ставят во внутреннем <code>WHERE</code>. Ранг определяется среди оплат. Фильтр <code>WHERE place = 1</code> ставят в запросе над CTE. Тогда можно вычислить место, а затем ограничить выдачу.</p><p>Если показываете только 6 декабря и хотите сравнить с предыдущими днями, рассчитайте <code>LAG</code> на всём доступном периоде. Во внешнем запросе оставьте одну дату. При фильтре по дате до окна останется одна строка, так что предыдущего значения не будет.</p><p>Проверьте запрос по шагам. Сначала дата и сумма, затем окно с предыдущей датой, затем выходной фильтр. Для отчёта с несколькими окнами полезно сохранить число строк на каждом уровне.</p><h3 id="windows-audit">Контрольные суммы и крайние строки</h3><p>Проверьте, что последнее значение накопления равно сумме исходных дневных итогов. При отрицательных корректировках максимум накопления может находиться раньше конца периода. Сравнивайте именно последнюю упорядоченную строку.</p><p>Проверьте первый день, день после пропуска и строки с равной суммой. В исходном наборе первая разница отсутствует, 6 декабря сравнивается с 4 декабря, а ограничение по первому рангу оставляет четыре заказа. Эти проверки ловят ошибки, которые итоговая сумма сама по себе не показывает.</p><p>В подписи отчёта укажите период, статус заказов, единицы, детализацию и базу сравнения. Для рядов, заполненных календарём, добавьте правило обработки отсутствующих дат. Тогда из результата понятно, как подготовить повторную выгрузку.</p><h3 id="slide-17">Зачем выносить расчёт в WITH</h3><p>Сначала присваиваем номера, затем фильтруем результат</p><ul><li><strong>Внутри WITH</strong> · Добавляем rn к каждой покупке</li><li><strong>Во внешнем SELECT</strong> · Оставляем строки с rn = 1</li></ul><h3 id="slide-18">Первая покупка каждого клиента</h3><p>Внешний WHERE оставляет два заказа</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+WITH numbered AS (
+  SELECT client, id, amount,
+         ROW_NUMBER() OVER (
+           PARTITION BY client
+           ORDER BY day, id
+         ) AS rn
+  FROM orders
+)
+SELECT client, id, amount FROM numbered
+WHERE rn = 1
+ORDER BY client
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A7</summary><pre class="out">client | id | amount
+Алия | 201 | 800
+Данияр | 203 | 600</pre></details><h3 id="slide-19">Все максимальные заказы клиентов</h3><p>При равенстве сохраняем все строки с местом 1</p><div class="codebox" data-run-python data-series="lecture"><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>query = &quot;&quot;&quot;
+WITH ranked AS (
+  SELECT client, id, amount,
+         RANK() OVER (
+           PARTITION BY client
+           ORDER BY amount DESC
+         ) AS place
+  FROM orders
+)
+SELECT client, id, amount FROM ranked
+WHERE place = 1
+ORDER BY client, id
+&quot;&quot;&quot;
+result = show(query)</code></pre></div><details><summary>Сверить вывод ячейки A8</summary><pre class="out">client | id | amount
+Алия | 202 | 1000
+Алия | 204 | 1000
+Данияр | 205 | 1200
+Данияр | 206 | 1200</pre></details><h3 id="slide-20">Фильтр меняет набор строк окна</h3><p>Выберите, какие строки должны участвовать в сравнении</p><div class="scroll-table"><table><caption>Когда остаётся один день</caption><thead><tr><th scope="col">Этап фильтра</th><th scope="col">prev для дня 6</th></tr></thead><tbody><tr><td>До LAG</td><td>NULL</td></tr><tr><td>После LAG</td><td>1 200 ₸</td></tr></tbody></table></div><h3 id="slide-21">Три проверки результата</h3><p>Сверяем сумму, первую строку и одинаковые значения</p><div class="scroll-table"><table><caption>Контрольные точки</caption><thead><tr><th scope="col">Проверка</th><th scope="col">Ожидаемый результат</th></tr></thead><tbody><tr><td>Последний running</td><td>7 200 ₸</td></tr><tr><td>Первый prev</td><td>NULL</td></tr><tr><td>Два максимума Алии</td><td>Оба занимают 1-е место</td></tr></tbody></table></div><h3 id="slide-22">Что сказать владельцу кафе</h3><p>Короткий вывод с точкой отсчёта</p><div class="scroll-table"><table><caption>Вывод по учебной выгрузке</caption><thead><tr><th scope="col">Что описываем</th><th scope="col">Как записываем</th></tr></thead><tbody><tr><td>Итог по датам в выборке</td><td>7 200 ₸</td></tr><tr><td>Сравнение 6 декабря</td><td>+200 ₸ к 4 декабря</td></tr><tr><td>5 декабря</td><td>В таблице нет строки</td></tr></tbody></table></div><h3 id="slide-23">Финальный показ в Google Colab</h3><p>Повторяем расчёты на встроенной таблице заказов</p><ul><li><strong>A2 Сумма по датам</strong> · Последнее накопленное значение составляет 7 200 ₸</li><li><strong>A4 Соседние записи</strong> · Первая разница пустая, последняя равна +200 ₸</li><li><strong>A6 и A8 Ранги</strong> · Две пары максимальных заказов</li></ul><h3 id="slide-24">Как выбрать оконную функцию</h3><p>Определяем, что должна показать каждая строка</p><div class="scroll-table"><table><caption>Задача и функция</caption><thead><tr><th scope="col">Вопрос к таблице</th><th scope="col">Функция</th></tr></thead><tbody><tr><td>Сколько набралось к этой строке</td><td>SUM OVER</td></tr><tr><td>Что было в предыдущей строке</td><td>LAG</td></tr><tr><td>Как выбрать одну строку</td><td>ROW_NUMBER</td></tr><tr><td>Как сохранить одинаковые места</td><td>RANK или DENSE_RANK</td></tr></tbody></table></div><div class="worked-example"><h3 id="window-filter-comparison">Проверить LAG при раннем и позднем фильтре</h3><p>Отчёт показывает только день 6. Сравните два места для фильтра даты.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH daily(day, revenue) AS (VALUES (4, 1200), (6, 1400)),
+full_history AS (
+  SELECT day, revenue - LAG(revenue) OVER (ORDER BY day) AS change
+  FROM daily
+)
+SELECT &#x27;after&#x27; AS filter_at, change FROM full_history WHERE day = 6
+UNION ALL
+SELECT &#x27;before&#x27;, revenue - LAG(revenue) OVER (ORDER BY day)
+FROM daily WHERE day = 6
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">filter_at | change
+after | 200
+before | NULL</pre><p>После окна остаётся +200 ₸. До окна пропадает строка 4 декабря и вычислять разницу не с чем.</p></details></div><div class="worked-example"><h3 id="window-report-project">Мини-проект дневного отчёта кафе</h3><p>Соберите единый отчёт по дням. 5 декабря считаем днём без оплат по полной выгрузке.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+query = &quot;&quot;&quot;
+WITH RECURSIVE calendar(day) AS (
+  VALUES (1) UNION ALL SELECT day + 1 FROM calendar WHERE day &lt; 6
+),
+orders(day, amount) AS (
+  VALUES (1, 800), (2, 1000), (2, 600), (2, 1000),
+         (3, 1200), (4, 1200), (6, 500), (6, 900)
+),
+daily AS (
+  SELECT day, SUM(amount) AS revenue FROM orders GROUP BY day
+),
+filled AS (
+  SELECT day, COALESCE(revenue, 0) AS revenue
+  FROM calendar LEFT JOIN daily USING (day)
+)
+SELECT day, revenue,
+       SUM(revenue) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING) AS running,
+       revenue - LAG(revenue) OVER (ORDER BY day) AS change
+FROM filled ORDER BY day
+&quot;&quot;&quot;
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    cursor = db.execute(query)
+    print(&quot; | &quot;.join(col[0] for col in cursor.description))
+    for row in cursor:
+        print(&quot; | &quot;.join(&quot;NULL&quot; if value is None else str(value) for value in row))</code></pre></div><details><summary>Сверить вывод и объяснение</summary><pre class="out">day | revenue | running | change
+1 | 800 | 800 | NULL
+2 | 2600 | 3400 | 1800
+3 | 1200 | 4600 | -1400
+4 | 1200 | 5800 | 0
+5 | 0 | 5800 | -1200
+6 | 1400 | 7200 | 1400</pre><p>У 5 декабря выручка 0, накопление 5 800 ₸ и изменение −1 200 ₸. У 6 декабря прирост к календарному дню 1 400 ₸, итог периода 7 200 ₸.</p></details></div><div class="checkpoint"><strong>Проверьте себя</strong><p>Где отобрать декабрьские строки, если первая покупка считается за всю историю?</p><details><summary>Сверить ответ</summary><p>Во внешнем запросе, после присвоения номера на всей истории. Отбор декабря до окна превратит метрику в первую покупку декабря.</p></details></div></section><section id="book-text"><h2>Чтение по SQLite</h2><h3 id="book-entry-1">Рамка агрегата и смещение строки</h3><p class="credit"><a href="https://www.sqlite.org/windowfunctions.html">SQLite · Оконные функции</a></p><p>Сравните описания <code>SUM</code>, <code>LAG</code> и <code>LAST_VALUE</code>. Для каждого назовите, используется ли агрегат по рамке, позиция строки или чтение из рамки.</p><div class="checkpoint"><p>Будет ли рамка до текущей строки менять расчёт LAG?</p><details><summary>Разобрать ответ</summary><p>В SQLite LAG берёт строку по смещению внутри раздела. Рамка влияет на <code>LAST_VALUE</code> и оконные суммы.</p></details></div><h3 id="book-entry-2">Названия промежуточных результатов</h3><p class="credit"><a href="https://www.sqlite.org/lang_with.html">SQLite · WITH</a></p><p>Разделите дневной отчёт на <code>calendar</code>, <code>daily</code> и <code>filled</code>. Временно выводите каждый результат через <code>SELECT * FROM имя</code>, чтобы увидеть число строк.</p><div class="checkpoint"><p>В какой таблице отсутствует 5 декабря?</p><details><summary>Разобрать ответ</summary><p>В <code>daily</code>, где суммы сгруппированы по заказам. В <code>calendar</code> и <code>filled</code> всего шесть дат.</p></details></div><h3>Документация к примерам</h3><ul><li><a href="https://www.sqlite.org/windowfunctions.html">Оконные функции и рамки SQLite</a></li><li><a href="https://www.sqlite.org/lang_with.html">Именованные результаты WITH</a></li></ul></section><section id="guided-practice" data-practice="15-sql-window-functions" class="guided-practice"><div class="practice-head"><span>Интерактивная практика</span><div class="practice-steps" aria-hidden="true"><i></i><i></i></div></div><h2>По какой строке сравнивает SQL?</h2><div class="practice-round" data-kind="number" data-answer="200"><span class="practice-step">Задача 1 из 2</span><h4 tabindex="-1">На сколько тенге изменилась выручка 6 декабря к предыдущей записанной дате?</h4><div class="practice-paper"><div class="practice-context">4 декабря — 1 200 ₸. 5 декабря отсутствует в таблице. 6 декабря — 1 400 ₸.</div><div class="practice-input" hidden><label class="practice-number">Ваш прогноз<input inputmode="decimal" autocomplete="off" placeholder="Введите число"></label><div class="practice-work" aria-hidden="true"></div></div></div><div class="practice-check" hidden><button class="check-answer" type="button">Проверить</button><details class="practice-hint"><summary>Подсказка</summary><p>Найдите предыдущую строку после сортировки по дню.</p></details></div><div class="practice-feedback" role="status" aria-atomic="true"></div><details class="practice-proof"><summary>Разбор и проверка в Python</summary><p>Предыдущая строка относится к 4 декабря. Разница 200 ₸.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    value, = db.execute(&#x27;&#x27;&#x27;
+        WITH daily(day, revenue) AS (VALUES (4, 1200), (6, 1400)),
+        measured AS (
+          SELECT day, revenue - LAG(revenue) OVER (ORDER BY day) AS change
+          FROM daily
+        )
+        SELECT change FROM measured WHERE day = 6
+    &#x27;&#x27;&#x27;).fetchone()
+    print(value)</code></pre></div></details><noscript><details><summary>Сверить ответ</summary><p>200</p></details></noscript></div><div class="practice-round" data-kind="number" data-answer="4"><span class="practice-step">Задача 2 из 2</span><h4 tabindex="-1">Сколько заказов войдёт в результат с RANK = 1?</h4><div class="practice-paper"><div class="practice-context">Оплаты клиента А: 1 000, 1 000 и 800 ₸. Оплаты клиента Б: 1 200, 1 200 и 900 ₸. Ранжируем суммы внутри клиента.</div><div class="practice-input" hidden><label class="practice-number">Ваш прогноз<input inputmode="decimal" autocomplete="off" placeholder="Введите число"></label><div class="practice-work" aria-hidden="true"></div></div></div><div class="practice-check" hidden><button class="check-answer" type="button">Проверить</button><details class="practice-hint"><summary>Подсказка</summary><p>При равных максимумах обе строки получат первое место.</p></details></div><div class="practice-feedback" role="status" aria-atomic="true"></div><details class="practice-proof"><summary>Разбор и проверка в Python</summary><p>У каждого клиента две максимальные суммы, всего четыре заказа.</p><div class="codebox" data-run-python><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>import sqlite3
+
+with sqlite3.connect(&quot;:memory:&quot;) as db:
+    total, = db.execute(&#x27;&#x27;&#x27;
+        WITH orders(client, amount) AS (
+          VALUES (&#x27;А&#x27;, 1000), (&#x27;А&#x27;, 1000), (&#x27;А&#x27;, 800),
+                 (&#x27;Б&#x27;, 1200), (&#x27;Б&#x27;, 1200), (&#x27;Б&#x27;, 900)
+        ),
+        ranked AS (
+          SELECT RANK() OVER (PARTITION BY client ORDER BY amount DESC) AS place
+          FROM orders
+        )
+        SELECT COUNT(*) FROM ranked WHERE place = 1
+    &#x27;&#x27;&#x27;).fetchone()
+    print(total)</code></pre></div></details><noscript><details><summary>Сверить ответ</summary><p>4</p></details></noscript></div><button class="practice-next" type="button" hidden>Следующая задача →</button></section><section id="extra-practice"><h2>Задачи для тренировки</h2><div class="inside-toc subsection-index"><p class="smallcap">Задачи</p><ol><li><a href="#task-window-daily">Дневные суммы и число заказов</a></li><li><a href="#task-window-frame">Среднее по календарю с пустым днём</a></li><li><a href="#task-window-gap">Два изменения для 6 декабря</a></li><li><a href="#task-window-ties">Ранги двух одинаковых оплат</a></li><li><a href="#task-window-first-after">Первая покупка с 3 декабря</a></li><li><a href="#task-window-lead-amount">Следующий известный день</a></li></ol></div><h3 id="task-window-daily">Дневные суммы и число заказов</h3><p>В A0 получите одну строку на дату с числом заказов и суммой. Сверьте день 2 и число дат.</p><details><summary>Открыть подсказку</summary><p>Сгруппируйте по <code>day</code> и добавьте <code>COUNT(*)</code> рядом с <code>SUM(amount)</code>.</p></details><details><summary>Сверить результат</summary><p>Пять дневных строк. День 2 содержит три заказа на 2 600 ₸. Выручка периода 7 200 ₸.</p></details><h3 id="task-window-frame">Среднее по календарю с пустым днём</h3><p>Посчитайте среднее за 4–6 декабря. Допустим, выгрузка полная и 5 декабря оплат не было. Сравните со средним за последние три записи.</p><details><summary>Открыть подсказку</summary><p>В одном варианте сложите 1 200, 0 и 1 400. В другом включите запись 3 декабря.</p></details><details><summary>Сверить результат</summary><p>По календарю около 866,7 ₸. По последним трём записям около 1 266,7 ₸.</p></details><h3 id="task-window-gap">Два изменения для 6 декабря</h3><p>Сравните выручку 6 декабря с предыдущей записью и с предыдущим календарным днём. Для календарного отчёта считайте 5 декабря днём без оплат.</p><details><summary>Открыть подсказку</summary><p>День после дня 4 отсутствует в A1. Добавьте его перед вторым расчётом <code>LAG</code>.</p></details><details><summary>Сверить результат</summary><p>К 4 декабря изменение +200 ₸. К 5 декабря +1 400 ₸. Процент к предыдущей записи около 16,7%. Процент к нулевому дню не определён.</p></details><h3 id="task-window-ties">Ранги двух одинаковых оплат</h3><p>На заказах Алии возьмите два уровня суммы через <code>DENSE_RANK</code>. Затем оставьте две строки через <code>ROW_NUMBER</code>. Какие ID совпадут?</p><details><summary>Открыть подсказку</summary><p>В обоих случаях отсортируйте суммы по убыванию. Для <code>ROW_NUMBER</code> добавьте ID.</p></details><details><summary>Сверить результат</summary><p>Два уровня дадут 202, 204, 201. Две строки дадут только 202 и 204. У 201 сумма 800 ₸.</p></details><h3 id="task-window-first-after">Первая покупка с 3 декабря</h3><p>Отберите заказы не раньше 3 декабря и найдите первую покупку каждого клиента на этом отрезке. Сравните с покупками A7.</p><details><summary>Открыть подсказку</summary><p>Фильтруйте дату до нумерации. Первая покупка определяется сортировкой <code>ORDER BY day, id</code>.</p></details><details><summary>Сверить результат</summary><p>Алия 207 за 6 декабря, Данияр 205 за 3 декабря. В полной истории первыми были 201 и 203.</p></details><h3 id="task-window-lead-amount">Следующий известный день</h3><p>В дневном отчёте покажите следующую дату и сумму через <code>LEAD</code>. Проверьте строки 4 и 6 декабря.</p><details><summary>Открыть подсказку</summary><p>Передавайте в <code>LEAD</code> столбцы <code>day</code> и <code>revenue</code> отдельно. Сохраните одинаковое окно.</p></details><details><summary>Сверить результат</summary><p>За 4 декабря следующий день в записях равен 6, сумма 1 400 ₸. За 6 декабря обе колонки равны <code>NULL</code>.</p></details></section><section id="practice"><h2>Практика и файлы занятия</h2><p>Первая ячейка A0 создаёт в памяти SQLite с восемью заказами. Выполняйте ячейки по порядку. Для локального запуска достаточно Jupyter с Python 3.</p><div class="actions"><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/15-sql-window-functions.ipynb" class="btn primary">Открыть практику в Colab</a><a href="../notebooks/15-sql-window-functions.ipynb" class="btn" download>Скачать блокнот</a></div><ul class="reading-list"><li><a href="../handouts/15-sql-window-functions/slides.pptx" download>Скачать презентацию PowerPoint</a></li><li><a href="../handouts/15-sql-window-functions/notes.md" download>Скачать конспект занятия</a></li></ul></section><section id="homework"><h2>Домашняя работа</h2><p>Запустите первую ячейку блока ДЗ. Она создаёт отдельный набор покупок за 1, 2 и 4 декабря.</p><p><strong>Максимум 10 баллов.</strong></p><ol class="exercise"><li><strong>Выручка по датам · 3 балла</strong><p>Покажите дневную выручку и накопленный итог, по одной строке на день.</p><p>Контрольные суммы по дням 700, 1 500 и 3 100 ₸.</p></li><li><strong>Разница между строками · 4 балла</strong><p>Добавьте разницу к предыдущей записанной дате и объясните, какие даты сравниваются для 4 декабря.</p><p>У первой строки предыдущего значения нет.</p></li><li><strong>Все крупнейшие оплаты · 3 балла</strong><p>Найдите все максимальные заказы для каждого клиента. Сохраните равные максимумы.</p><p>В ответе должно быть четыре строки.</p></li></ol><p>Сохраните блокнот с тремя запросами, их выводом и коротким пояснением ко второй задаче.</p><div class="actions"><a href="https://colab.research.google.com/github/kuromi1kow/braincode-data-science/blob/main/notebooks/15-sql-window-functions-homework.ipynb" class="btn primary">Решать домашнюю работу в Colab</a><a href="../notebooks/15-sql-window-functions-homework.ipynb" class="btn" download>Скачать тетрадь для сдачи</a></div><p><a href="../handouts/15-sql-window-functions/homework.md" download>Скачать условия и критерии</a></p></section><nav class="pager" aria-label="Между занятиями"><a href="14-sql-joins-windows.html?v=4879cd7d522f">Назад · JOIN и оконные функции</a><a href="16-exploratory-data-analysis.html?v=4879cd7d522f#transition">Далее · Разведочный анализ данных (EDA)</a></nav></article></div></main>
+  <footer class="foot"><div class="wrap foot-inner">
+    <p><strong>Data Science</strong> · Assylkhan Geniyat</p>
+    <nav aria-label="Ресурсы курса"><a href="../lessons/index.html?v=4879cd7d522f">Программа</a><a href="https://drive.google.com/drive/folders/1K83MMSPBBTlHrZSS0A0OPjuO8QI8KvS7">Google Диск</a><a href="https://github.com/kuromi1kow/braincode-data-science">GitHub</a><button class="theme-system" id="theme-system" type="button" aria-pressed="true" hidden>Тема как на устройстве</button></nav>
+  </div></footer>
+</body></html>

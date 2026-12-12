@@ -559,5 +559,55 @@
         "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    rows = db.execute(\"\"\"\n        WITH orders(order_date, order_id, amount) AS (\n            VALUES ('01', 101, 1000), ('02', 103, 1500),\n                   ('03', 106, 600), ('03', 107, 400)\n        )\n        SELECT order_id, SUM(amount) OVER (\n            ORDER BY order_date, order_id ROWS UNBOUNDED PRECEDING\n        ) AS running_total\n        FROM orders\n        ORDER BY order_date, order_id\n    \"\"\").fetchall()\n    for order_id, running_total in rows:\n        print(order_id, running_total)"
       }
     ]
+  },
+  "15-sql-window-functions": {
+    "title": "По какой строке сравнивает SQL?",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "На сколько тенге изменилась выручка 6 декабря к предыдущей записанной дате?",
+        "context": "4 декабря — 1 200 ₸. 5 декабря отсутствует в таблице. 6 декабря — 1 400 ₸.",
+        "answer": 200,
+        "options": [],
+        "hint": "Найдите предыдущую строку после сортировки по дню.",
+        "why": "Предыдущая строка относится к 4 декабря. Разница 200 ₸.",
+        "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    value, = db.execute('''\n        WITH daily(day, revenue) AS (VALUES (4, 1200), (6, 1400)),\n        measured AS (\n          SELECT day, revenue - LAG(revenue) OVER (ORDER BY day) AS change\n          FROM daily\n        )\n        SELECT change FROM measured WHERE day = 6\n    ''').fetchone()\n    print(value)"
+      },
+      {
+        "kind": "number",
+        "prompt": "Сколько заказов войдёт в результат с RANK = 1?",
+        "context": "Оплаты клиента А: 1 000, 1 000 и 800 ₸. Оплаты клиента Б: 1 200, 1 200 и 900 ₸. Ранжируем суммы внутри клиента.",
+        "answer": 4,
+        "options": [],
+        "hint": "При равных максимумах обе строки получат первое место.",
+        "why": "У каждого клиента две максимальные суммы, всего четыре заказа.",
+        "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    total, = db.execute('''\n        WITH orders(client, amount) AS (\n          VALUES ('А', 1000), ('А', 1000), ('А', 800),\n                 ('Б', 1200), ('Б', 1200), ('Б', 900)\n        ),\n        ranked AS (\n          SELECT RANK() OVER (PARTITION BY client ORDER BY amount DESC) AS place\n          FROM orders\n        )\n        SELECT COUNT(*) FROM ranked WHERE place = 1\n    ''').fetchone()\n    print(total)"
+      }
+    ]
+  },
+  "16-exploratory-data-analysis": {
+    "title": "Кого посчитает сводка по доставкам?",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "Сколько измерений времени осталось после удаления точного повтора?",
+        "context": "9 исходных строк. Одна пара полностью совпадает. У одной из уникальных доставок время пропущено.",
+        "answer": 7,
+        "options": [],
+        "hint": "Сначала исключите копию, затем посчитайте заполненные времена.",
+        "why": "После удаления повтора остаётся восемь доставок. Известны семь значений времени.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\nprint(raw.drop_duplicates()[\"minutes\"].count())"
+      },
+      {
+        "kind": "number",
+        "prompt": "Сколько северных доставок с известным временем считаются поздними?",
+        "context": "Время на севере 32, 38, 90 минут и один пропуск. Порог строго выше 35 минут.",
+        "answer": 2,
+        "options": [],
+        "hint": "Проверьте три известных времени по одному.",
+        "why": "38 и 90 минут выше порога. Сумма булевых флагов равна двум.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\nnorth = raw.drop_duplicates().loc[lambda table: table[\"zone\"] == \"Север\"]\nprint((north[\"minutes\"].dropna() > 35).sum())"
+      }
+    ]
   }
 }

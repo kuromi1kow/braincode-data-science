@@ -143,5 +143,27 @@
     "output": "[('Алия', 1000), ('Тимур', None)]",
     "question": "Что означает None в выводе Python?",
     "answer": "Так Python показывает SQL-значение NULL. В заказах нет строки, которая соответствует Тимуру."
+  },
+  "15-sql-window-functions": {
+    "title": "От накопления по заказам к накоплению по датам",
+    "previous_anchor": "windows",
+    "previous_label": "Повторить PARTITION BY и рамку",
+    "recap": "В занятии 14 окно сохранило покупки отдельных клиентов. Теперь подготовим одну строку на день и проверим, какой вид отчёта получится.",
+    "step": "Сначала сложите суммы дня, затем выполните оконное накопление на дневной таблице.",
+    "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    rows = db.execute('''\n        WITH orders(day, amount) AS (VALUES (1, 800), (2, 1000), (2, 600)),\n        daily AS (SELECT day, SUM(amount) AS revenue FROM orders GROUP BY day)\n        SELECT day, revenue,\n               SUM(revenue) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING)\n        FROM daily ORDER BY day\n    ''').fetchall()\n    print(rows)",
+    "output": "[(1, 800, 800), (2, 1600, 2400)]",
+    "question": "Сколько строк получилось у отчёта за два дня?",
+    "answer": "Две. Сначала GROUP BY свёл три заказа к двум датам."
+  },
+  "16-exploratory-data-analysis": {
+    "title": "От проверки дневного отчёта к проверке выгрузки",
+    "previous_anchor": "window-report",
+    "previous_label": "Вспомнить проверку результата окна",
+    "recap": "В SQL мы проверяли, что значит одна строка и откуда берётся число в отчёте. Теперь применим тот же подход к доставкам с повтором и пропущенным временем.",
+    "step": "Посчитайте строки, уникальные доставки и замеры времени.",
+    "code": "import pandas as pd\n\nraw = pd.DataFrame({\"id\": [301, 306, 306, 308], \"minutes\": [18, 38, 38, None]})\nclean = raw.drop_duplicates()\nprint(\"Строк:\", len(raw), \"доставок:\", len(clean), \"замеров:\", clean[\"minutes\"].count())",
+    "output": "Строк: 4 доставок: 3 замеров: 2",
+    "question": "Какой знаменатель нужен для доли поздних среди измеренных?",
+    "answer": "Количество известных времен. В этом примере их два."
   }
 }

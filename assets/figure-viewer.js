@@ -98,6 +98,6 @@
     trigger.addEventListener("click", () => open(entry, true));
     if (content.tagName === "IMG") content.addEventListener("click", () => open(entry, true));
   }
-  document.querySelectorAll("figure[data-cafe-chart],figure[data-array-figure]").forEach(register);
+  document.querySelectorAll("figure[data-cafe-chart],figure[data-array-figure],figure[data-static-chart]").forEach(register);
   document.addEventListener("course-plot", event => register(event.target));
 })();

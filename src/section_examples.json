@@ -337,5 +337,221 @@
         "explain": "Заказ 103 даёт 42,86% выручки клиента 1. Клиент 3 имеет нулевую выручку, поэтому его доля неопределённа. Проверьте сумму неокруглённых долей по клиенту."
       }
     ]
+  },
+  "15-sql-window-functions": {
+    "grain-and-calendar": [
+      {
+        "id": "window-grain-check",
+        "title": "Сверить сумму заказа и дневной сводки",
+        "lead": "Два заказа в день 2 и один в день 4. Сравните число строк до и после группировки.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH orders(day, amount) AS (VALUES (2, 1000), (2, 600), (4, 1200)),\ndaily AS (SELECT day, SUM(amount) AS revenue FROM orders GROUP BY day)\nSELECT (SELECT COUNT(*) FROM orders) AS orders_n,\n       COUNT(*) AS days_n,\n       (SELECT SUM(amount) FROM orders) AS from_orders,\n       SUM(revenue) AS from_days\nFROM daily\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "orders_n | days_n | from_orders | from_days\n3 | 2 | 2800 | 2800",
+        "explain": "Три заказа превращаются в две дневные строки и сохраняют 2 800 ₸. Добавьте второй заказ за день 4 и проверьте, что число дней не изменится."
+      },
+      {
+        "id": "window-calendar-zero",
+        "title": "Добавить 5 декабря через календарь",
+        "lead": "Сделайте две колонки. Первая хранит наблюдаемую сумму, вторая считает отсутствие оплат нулём, если выгрузка полная.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH calendar(day) AS (VALUES (4), (5), (6)),\ndaily(day, revenue) AS (VALUES (4, 1200), (6, 1400))\nSELECT c.day, d.revenue AS observed,\n       COALESCE(d.revenue, 0) AS complete_feed,\n       d.day IS NULL AS missing_group\nFROM calendar AS c LEFT JOIN daily AS d USING (day)\nORDER BY c.day\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "day | observed | complete_feed | missing_group\n4 | 1200 | 1200 | 0\n5 | NULL | 0 | 1\n6 | 1400 | 1400 | 0",
+        "explain": "У дня 5 признак отсутствующей группы равен 1. В отчёте по полной выгрузке эта строка даёт 0 ₸."
+      }
+    ],
+    "running-totals": [
+      {
+        "id": "window-moving-calendar",
+        "title": "Среднее за три записи и три дня",
+        "lead": "Допустим, 5 декабря точно не было оплат. Сравните последнее среднее до и после добавления нулевого дня.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH daily(day, revenue) AS (VALUES (3, 1200), (4, 1200), (6, 1400)),\ncalendar(day) AS (VALUES (3), (4), (5), (6)),\nrecorded AS (\n  SELECT day, AVG(revenue) OVER (\n    ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n  ) AS avg_three FROM daily\n),\ncalendar_average AS (\n  SELECT day, AVG(COALESCE(revenue, 0)) OVER (\n    ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n  ) AS avg_three\n  FROM calendar LEFT JOIN daily USING (day)\n)\nSELECT r.day, ROUND(r.avg_three, 1) AS by_records,\n       ROUND(c.avg_three, 1) AS by_calendar\nFROM recorded AS r JOIN calendar_average AS c USING (day)\nWHERE r.day = 6\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "day | by_records | by_calendar\n6 | 1266.7 | 866.7",
+        "explain": "По записям выходит 1 266,7 ₸, по календарю 866,7 ₸. Последний вариант использует дни 4, 5 и 6."
+      },
+      {
+        "id": "window-named",
+        "title": "Сумма и счётчик в одном WINDOW",
+        "lead": "Именованное окно применяет те же три позиции к среднему, сумме и числу известных дней.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH daily(day, revenue) AS (VALUES (3, 1200), (4, 1200), (5, NULL), (6, 1400))\nSELECT day, COUNT(revenue) OVER w AS observed,\n       SUM(revenue) OVER w AS total, ROUND(AVG(revenue) OVER w, 1) AS average\nFROM daily\nWINDOW w AS (ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)\nORDER BY day\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "day | observed | total | average\n3 | 1 | 1200 | 1200.0\n4 | 2 | 2400 | 1200.0\n5 | 2 | 2400 | 1200.0\n6 | 2 | 2600 | 1300.0",
+        "explain": "У 6 декабря две известные суммы в рамке из трёх строк. Среднее 1 300 ₸. Добавьте `CASE WHEN COUNT(revenue) OVER w = 3 THEN AVG(revenue) OVER w END`, чтобы скрыть неполные окна."
+      }
+    ],
+    "neighbor-rows": [
+      {
+        "id": "window-lag-relative",
+        "title": "Вычислить разницу в тенге и в процентах",
+        "lead": "Посчитайте обе разницы и покажите день, с которым идёт сравнение.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH daily(day, revenue) AS (VALUES (4, 1200), (6, 1400), (7, 0), (8, 900)),\nbaseline AS (\n  SELECT day, revenue,\n         LAG(day) OVER (ORDER BY day) AS prev_day,\n         LAG(revenue) OVER (ORDER BY day) AS prev\n  FROM daily\n)\nSELECT day, prev_day, revenue - prev AS delta,\n       ROUND(100.0 * (revenue - prev) / NULLIF(prev, 0), 1) AS delta_pct\nFROM baseline ORDER BY day\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "day | prev_day | delta | delta_pct\n4 | NULL | NULL | NULL\n6 | 4 | 200 | 16.7\n7 | 6 | -1400 | -100.0\n8 | 7 | 900 | NULL",
+        "explain": "У 6 декабря разница +200 ₸ и 16,7%. У 8 декабря абсолютная разница 900 ₸, процент пустой из-за нулевой базы."
+      },
+      {
+        "id": "window-next-visit",
+        "title": "Найти паузу до следующей покупки через LEAD",
+        "lead": "Разделите покупки по клиентам и найдите, сколько дней проходит до следующей записи этого же клиента.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH orders(client, id, day) AS (\n  VALUES ('Алия', 202, 2), ('Алия', 204, 2), ('Алия', 207, 6),\n         ('Данияр', 206, 4), ('Данияр', 208, 6)\n)\nSELECT client, id, day,\n       LEAD(day) OVER (PARTITION BY client ORDER BY day, id) - day AS days_until_next\nFROM orders ORDER BY client, day, id\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "client | id | day | days_until_next\nАлия | 202 | 2 | 0\nАлия | 204 | 2 | 4\nАлия | 207 | 6 | NULL\nДанияр | 206 | 4 | 2\nДанияр | 208 | 6 | NULL",
+        "explain": "Между 202 и 204 прошло 0 дней, от 204 до 207 четыре дня. Последний заказ каждого клиента получает `NULL`."
+      },
+      {
+        "id": "window-last-frame",
+        "title": "Увидеть последнее значение раздела через LAST_VALUE",
+        "lead": "Сравните рамку по умолчанию с рамкой до конца раздела.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH daily(day, revenue) AS (VALUES (4, 1200), (6, 1400), (7, 900))\nSELECT day, revenue,\n       LAST_VALUE(revenue) OVER (ORDER BY day) AS through_today,\n       LAST_VALUE(revenue) OVER (\n         ORDER BY day ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\n       ) AS final_day_value\nFROM daily ORDER BY day\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "day | revenue | through_today | final_day_value\n4 | 1200 | 1200 | 900\n6 | 1400 | 1400 | 900\n7 | 900 | 900 | 900",
+        "explain": "Первая рамка заканчивается текущей строкой, а последняя смотрит до конца всего периода. У каждой даты в `final_day_value` указано 900 ₸."
+      }
+    ],
+    "rank-per-client": [
+      {
+        "id": "window-top-rules",
+        "title": "Сравнить три способа взять первые два места",
+        "lead": "Предскажите, сколько строк вернёт каждый вариант ограничения двумя местами.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH orders(id, amount) AS (VALUES (202, 1000), (204, 1000), (201, 800), (207, 500)),\nranked AS (\n  SELECT id, ROW_NUMBER() OVER (ORDER BY amount DESC, id) AS rn,\n         RANK() OVER (ORDER BY amount DESC) AS position,\n         DENSE_RANK() OVER (ORDER BY amount DESC) AS band\n  FROM orders\n)\nSELECT SUM(rn <= 2) AS two_rows, SUM(position <= 2) AS top_two_places,\n       SUM(band <= 2) AS top_two_amounts\nFROM ranked\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "two_rows | top_two_places | top_two_amounts\n2 | 2 | 3",
+        "explain": "Первые две строки и два первых места дают по два заказа. Два уровня сумм дают три заказа, включая чек на 800 ₸."
+      },
+      {
+        "id": "window-percent-rank",
+        "title": "Проверить PERCENT_RANK и CUME_DIST",
+        "lead": "Расположите чеки от меньшего к большему. У двух последних чеков одинаковая сумма.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH orders(id, amount) AS (VALUES (207, 500), (201, 800), (202, 1000), (204, 1000))\nSELECT id, amount,\n       ROUND(PERCENT_RANK() OVER (ORDER BY amount), 2) AS percent_rank,\n       ROUND(CUME_DIST() OVER (ORDER BY amount), 2) AS through_peers\nFROM orders ORDER BY amount, id\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "id | amount | percent_rank | through_peers\n207 | 500 | 0.0 | 0.25\n201 | 800 | 0.33 | 0.5\n202 | 1000 | 0.67 | 1.0\n204 | 1000 | 0.67 | 1.0",
+        "explain": "У суммы 800 ₸ относительное место 0,33, а доля заказов до неё включительно 0,5. У обоих чеков на 1 000 ₸ одинаковые значения каждой из метрик."
+      },
+      {
+        "id": "window-partition-share",
+        "title": "Доля заказа внутри клиента и всего кафе",
+        "lead": "Одной строке заказа нужны два знаменателя. Сравните доли у покупки на 1 000 ₸.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH orders(client, id, amount) AS (\n  VALUES ('Алия', 202, 1000), ('Алия', 204, 1000),\n         ('Данияр', 203, 600), ('Данияр', 205, 1200)\n)\nSELECT client, id,\n       ROUND(100.0 * amount / SUM(amount) OVER (PARTITION BY client), 1) AS in_client,\n       ROUND(100.0 * amount / SUM(amount) OVER (), 1) AS in_cafe\nFROM orders ORDER BY client, id\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "client | id | in_client | in_cafe\nАлия | 202 | 50.0 | 26.3\nАлия | 204 | 50.0 | 26.3\nДанияр | 203 | 33.3 | 15.8\nДанияр | 205 | 66.7 | 31.6",
+        "explain": "Заказ 202 даёт 50% выручки Алии в примере и 26,3% суммы кафе. `PARTITION BY` меняет знаменатель, сохраняя все четыре строки."
+      }
+    ],
+    "window-report": [
+      {
+        "id": "window-filter-comparison",
+        "title": "Проверить LAG при раннем и позднем фильтре",
+        "lead": "Отчёт показывает только день 6. Сравните два места для фильтра даты.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH daily(day, revenue) AS (VALUES (4, 1200), (6, 1400)),\nfull_history AS (\n  SELECT day, revenue - LAG(revenue) OVER (ORDER BY day) AS change\n  FROM daily\n)\nSELECT 'after' AS filter_at, change FROM full_history WHERE day = 6\nUNION ALL\nSELECT 'before', revenue - LAG(revenue) OVER (ORDER BY day)\nFROM daily WHERE day = 6\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "filter_at | change\nafter | 200\nbefore | NULL",
+        "explain": "После окна остаётся +200 ₸. До окна пропадает строка 4 декабря и вычислять разницу не с чем."
+      },
+      {
+        "id": "window-report-project",
+        "title": "Мини-проект дневного отчёта кафе",
+        "lead": "Соберите единый отчёт по дням. 5 декабря считаем днём без оплат по полной выгрузке.",
+        "code": "import sqlite3\n\nquery = \"\"\"\nWITH RECURSIVE calendar(day) AS (\n  VALUES (1) UNION ALL SELECT day + 1 FROM calendar WHERE day < 6\n),\norders(day, amount) AS (\n  VALUES (1, 800), (2, 1000), (2, 600), (2, 1000),\n         (3, 1200), (4, 1200), (6, 500), (6, 900)\n),\ndaily AS (\n  SELECT day, SUM(amount) AS revenue FROM orders GROUP BY day\n),\nfilled AS (\n  SELECT day, COALESCE(revenue, 0) AS revenue\n  FROM calendar LEFT JOIN daily USING (day)\n)\nSELECT day, revenue,\n       SUM(revenue) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING) AS running,\n       revenue - LAG(revenue) OVER (ORDER BY day) AS change\nFROM filled ORDER BY day\n\"\"\"\n\nwith sqlite3.connect(\":memory:\") as db:\n    cursor = db.execute(query)\n    print(\" | \".join(col[0] for col in cursor.description))\n    for row in cursor:\n        print(\" | \".join(\"NULL\" if value is None else str(value) for value in row))",
+        "output": "day | revenue | running | change\n1 | 800 | 800 | NULL\n2 | 2600 | 3400 | 1800\n3 | 1200 | 4600 | -1400\n4 | 1200 | 5800 | 0\n5 | 0 | 5800 | -1200\n6 | 1400 | 7200 | 1400",
+        "explain": "У 5 декабря выручка 0, накопление 5 800 ₸ и изменение −1 200 ₸. У 6 декабря прирост к календарному дню 1 400 ₸, итог периода 7 200 ₸."
+      }
+    ]
+  },
+  "16-exploratory-data-analysis": {
+    "eda-first-look": [
+      {
+        "id": "eda-audit-counts",
+        "title": "Сравнить строки, ID и замеры",
+        "lead": "Сначала выпишите три разных числа. Затем сравните объём исходной и очищенной таблиц.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nclean = raw.drop_duplicates()\nfor name, table in [(\"raw\", raw), (\"clean\", clean)]:\n    print(name, len(table), table[\"id\"].nunique(), table[\"minutes\"].count())",
+        "output": "raw 9 8 8\nclean 8 8 7",
+        "explain": "Исходник даёт 9 строк, 8 ID и 8 записей со временем. После удаления повтора остаются 8 доставок и 7 измерений."
+      },
+      {
+        "id": "eda-parse-unit",
+        "title": "Найти время в нестандартном формате",
+        "lead": "В другом файле среди чисел появились текст с единицей и пустое поле. Найдите пропуски после преобразования и объясните их происхождение.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame({\"id\": [301, 302, 303], \"minutes\": [\"18\", \"22 мин\", None]})\nparsed = pd.to_numeric(raw[\"minutes\"], errors=\"coerce\")\nmalformed = raw[\"minutes\"].notna() & parsed.isna()\nprint(\"Нестандартный формат:\", raw.loc[malformed, \"id\"].tolist())\nprint(\"Пусто в источнике:\", raw.loc[raw[\"minutes\"].isna(), \"id\"].tolist())",
+        "output": "Нестандартный формат: [302]\nПусто в источнике: [303]",
+        "explain": "У 302 исходное значение есть, но оно не преобразуется в число без обработки формата. У 303 значение уже отсутствовало."
+      }
+    ],
+    "eda-deduplicate-missing": [
+      {
+        "id": "eda-duplicate-conflict",
+        "title": "Отличить точный дубль от конфликта ID",
+        "lead": "Добавьте для 306 ещё одну строку со временем 41 минута. Посмотрите, что осталось после удаления точных повторов.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nconflict = pd.DataFrame([(306, \"Север\", 5.5, 41)], columns=raw.columns)\ncombined = pd.concat([raw, conflict], ignore_index=True)\nclean = combined.drop_duplicates()\nconflicts = clean.loc[clean[\"id\"].duplicated(keep=False)]\nfor item in conflicts.itertuples():\n    print(item.id, item.minutes)",
+        "output": "306 38.0\n306 41.0",
+        "explain": "У 306 остаются две записи со временем 38 и 41 минута. Нужна сверка с журналом, чтобы выбрать актуальную строку."
+      },
+      {
+        "id": "eda-na-rate",
+        "title": "Посчитать долю с учётом пропущенного времени",
+        "lead": "Сравните среднее булева флага по всем доставкам с долей среди замеров.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nnorth = raw.drop_duplicates().loc[lambda table: table[\"zone\"] == \"Север\"]\nknown = north[\"minutes\"].dropna()\nlate = int((known > 35).sum())\nprint(\"Среди замеров:\", late, \"/\", len(known))\nprint(\"При пропуске, учтённом как вовремя:\", late, \"/\", len(north))\nprint(\"Покрытие:\", int(100 * len(known) / len(north)), \"%\")",
+        "output": "Среди замеров: 2 / 3\nПри пропуске, учтённом как вовремя: 2 / 4\nПокрытие: 75 %",
+        "explain": "Покрытие на севере 75%. Две поздние доставки дают 2 из 3 среди известных времен. При включении пропуска в знаменатель значение падает до 2 из 4."
+      }
+    ],
+    "eda-distribution": [
+      {
+        "id": "eda-iqr-sensitivity",
+        "title": "Сверить квартильный размах и чувствительность среднего",
+        "lead": "Сравните среднее, медиану и IQR на всех замерах и без 307.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nclean = raw.drop_duplicates()\nfor name, values in [(\"Все\", clean[\"minutes\"]),\n                     (\"Без 307\", clean.loc[clean[\"id\"] != 307, \"minutes\"])]:\n    q1, q3 = values.quantile([0.25, 0.75]).to_list()\n    print(name, \"среднее\", round(float(values.mean()), 1),\n          \"медиана\", float(values.median()), \"IQR\", float(q3 - q1))",
+        "output": "Все среднее 36.6 медиана 30.0 IQR 11.0\nБез 307 среднее 27.7 медиана 28.0 IQR 8.5",
+        "explain": "Медиана сдвигается на 2 минуты, среднее почти на 9. IQR помогает описать разброс центральной части распределения."
+      },
+      {
+        "id": "eda-histogram-run",
+        "title": "Перестроить гистограмму времени доставки",
+        "lead": "Измените границы интервалов и проверьте, куда попадут ровно 30 и 90 минут.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nimport matplotlib.pyplot as plt\n\nminutes = raw.drop_duplicates()[\"minutes\"].dropna()\nfig, ax = plt.subplots(figsize=(7, 4))\ncounts, _, _ = ax.hist(minutes, bins=[0, 30, 60, 90, 120],\n                       color=\"#19594D\", edgecolor=\"white\")\nax.set(xlabel=\"Время, мин\", ylabel=\"Доставок\", yticks=range(5))\nfig.tight_layout()\nprint(\"Частоты:\", [int(n) for n in counts])\nplt.show()",
+        "output": "Частоты: [3, 3, 0, 1]",
+        "explain": "Частоты 3, 3, 0 и 1 покрывают все семь замеров. 30 минут входит в интервал 30–<60, 90 минут в 90–120."
+      },
+      {
+        "id": "eda-boxplot-run",
+        "title": "Сравнить коробки двух районов",
+        "lead": "Постройте компактный график распределения. Сопоставьте линию медианы с числом замеров.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nimport matplotlib.pyplot as plt\n\ngroups = raw.drop_duplicates().groupby(\"zone\")[\"minutes\"]\nnames, values = zip(*[(name, group.dropna()) for name, group in groups])\nfig, ax = plt.subplots(figsize=(7, 4))\nax.boxplot(values)\nax.set_xticks(range(1, len(names) + 1), names)\nax.set(ylabel=\"Время доставки, мин\")\nfig.tight_layout()\nfor name, group in zip(names, values):\n    print(name, len(group), float(group.median()))\nplt.show()",
+        "output": "Север 3 38.0\nЦентр 4 24.0",
+        "explain": "Медиана центра 24 минуты на четырёх измерениях, севера 38 минут на трёх. На такой выборке держите рядом реальные точки или список замеров."
+      }
+    ],
+    "eda-compare": [
+      {
+        "id": "eda-threshold-test",
+        "title": "Проверить договорённость о 35 минутах",
+        "lead": "Добавьте в северную группу доставку ровно на границе, чтобы сравнить строгий и включительный пороги.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nnorth = raw.drop_duplicates().loc[lambda table: table[\"zone\"] == \"Север\", \"minutes\"].dropna()\nknown = pd.concat([north, pd.Series([35])], ignore_index=True)\nprint(\"Строго больше:\", int((known > 35).sum()), \"из\", len(known))\nprint(\"Не меньше:\", int((known >= 35).sum()), \"из\", len(known))",
+        "output": "Строго больше: 2 из 4\nНе меньше: 3 из 4",
+        "explain": "Строгий порог даёт две поздние доставки из четырёх. Включительный даёт три, потому что добавленная доставка равна 35 минутам."
+      },
+      {
+        "id": "eda-scatter-run",
+        "title": "Сопоставить расстояние и время на графике",
+        "lead": "Раскрасьте точки по районам и подпишите доставку 307. Проверьте, какие диапазоны сопоставимы.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nimport matplotlib.pyplot as plt\n\nknown = raw.drop_duplicates().dropna(subset=[\"km\", \"minutes\"])\nfig, ax = plt.subplots(figsize=(7, 4))\nfor zone, group in known.groupby(\"zone\"):\n    ax.scatter(group[\"km\"], group[\"minutes\"], label=zone)\n    print(zone, f\"{group['km'].min():g}–{group['km'].max():g} км\", len(group))\nax.annotate(\"307\", (6, 90), xytext=(-20, 8), textcoords=\"offset points\")\nax.set(xlabel=\"Расстояние, км\", ylabel=\"Время доставки, мин\", ylim=(0, 105))\nax.legend()\nfig.tight_layout()\nplt.show()",
+        "output": "Север 5–6 км 3\nЦентр 2–3.5 км 4",
+        "explain": "Две группы точек лежат в непересекающихся диапазонах. Для проверки влияния района нужны доставки сопоставимой длины."
+      },
+      {
+        "id": "eda-missing-bounds",
+        "title": "Рассчитать границы доли по всем доставкам",
+        "lead": "Среди четырёх северных доставок одна не имеет замера. Посчитайте оба крайних варианта.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nnorth = raw.drop_duplicates().loc[lambda table: table[\"zone\"] == \"Север\"]\ntime = north[\"minutes\"]\nlate = int((time.dropna() > 35).sum())\nmissing = int(time.isna().sum())\nprint(\"Минимум:\", f\"{late / len(north):.0%}\")\nprint(\"Максимум:\", f\"{(late + missing) / len(north):.0%}\")",
+        "output": "Минимум: 50%\nМаксимум: 75%",
+        "explain": "Диапазон 50–75% учитывает неизвестный исход доставки 308. Доля среди известных измерений равна 2 из 3."
+      }
+    ],
+    "eda-report": [
+      {
+        "id": "eda-check-records",
+        "title": "Сверить вывод с конкретными ID",
+        "lead": "Получите три списка для журнала качества. Отдельно выпишите повторы, пропуск и опоздавшие доставки.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nduplicate_ids = sorted(raw.loc[raw.duplicated(keep=False), \"id\"].unique().tolist())\nclean = raw.drop_duplicates()\nprint(\"Повтор:\", duplicate_ids)\nprint(\"Без времени:\", clean.loc[clean[\"minutes\"].isna(), \"id\"].tolist())\nprint(\"Опоздали:\", clean.loc[clean[\"minutes\"] > 35, \"id\"].tolist())",
+        "output": "Повтор: [306]\nБез времени: [308]\nОпоздали: [306, 307]",
+        "explain": "Повторилась 306, замера нет у 308, а порог превысили 306 и 307. Повтор обработан один раз до расчёта."
+      },
+      {
+        "id": "eda-report-project",
+        "title": "Мини-проект сводки по районам",
+        "lead": "Соберите отчёт с объёмом, покрытием, числом поздних и долей среди измеренных. Поменяйте порог на 38 минут.",
+        "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\n\nclean = raw.drop_duplicates()\nthreshold = 35\nfor zone, group in clean.groupby(\"zone\"):\n    time = group[\"minutes\"].dropna()\n    late = int((time > threshold).sum())\n    share = f\"{late / len(time):.1%}\" if len(time) else \"нет замеров\"\n    median = f\"{time.median():g}\" if len(time) else \"—\"\n    print(zone, \"всего\", len(group), \"замеров\", len(time),\n          \"поздних\", late, \"доля\", share, \"медиана\", median)",
+        "output": "Север всего 4 замеров 3 поздних 2 доля 66.7% медиана 38\nЦентр всего 4 замеров 4 поздних 0 доля 0.0% медиана 24",
+        "explain": "При пороге 35 минут на севере 2 из 3 поздних. При пороге строго выше 38 минут останется только доставка 307, то есть 1 из 3."
+      }
+    ]
   }
 }

@@ -86,8 +86,11 @@ def section_lead(paths, anchor):
 
 def chart_figure(figure):
     path = '../' + e(figure['path'])
-    kind = Path(figure['path']).stem.removeprefix('cafe-')
-    interaction = f' data-cafe-chart="{e(kind)}"'
+    if figure.get('interactive', True):
+        kind = Path(figure['path']).stem.removeprefix('cafe-')
+        interaction = f' data-cafe-chart="{e(kind)}"'
+    else:
+        interaction = f' data-static-chart data-figure-title="{e(figure["caption"])}"'
     return (f'<figure class="lecture-chart"{interaction}>'
             f'<img loading="lazy" width="1120" height="640" src="{path}" alt="{e(figure["alt"])}">'
             f'<figcaption>{e(figure["caption"])}</figcaption></figure>')
