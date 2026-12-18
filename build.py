@@ -309,6 +309,7 @@ def lecture_slide(slide, examples, dataset, level='h3'):
             parts.append(reveal('Сверить вывод ячейки '+slide['cell'], '<pre class="out">'+e(slide['output'])+'</pre>'))
     if 'figure' in slide:
         parts.append(chart_figure(slide['figure']))
+    parts.extend(p(text) for text in slide.get('paragraphs', []))
     if slide.get('check'):
         parts.append(p(slide['check']))
     return ''.join(parts)
@@ -335,7 +336,7 @@ def notebook_examples(filename):
     examples = {}
     for heading, following in zip(cells, cells[1:]):
         if heading['cell_type']=='markdown' and following['cell_type']=='code':
-            label = re.match(r'^## ([A-Z]\d+)\.', ''.join(heading['source']))
+            label = re.match(r'^## ([A-Z]\d+[a-z]?)\.', ''.join(heading['source']))
             if label:
                 examples[label[1]] = ''.join(following['source'])
     return examples
@@ -509,6 +510,8 @@ def prepared_lesson(i, topic):
     hw = guide['homework']
     tasks = ''.join('<li><strong>'+e(item['title'])+'</strong>'+p(item['text'])+p(item['rubric'])+'</li>' for item in hw['tasks'])
     homework = p(hw['intro'])+'<p><strong>Максимум 10 баллов.</strong></p><ol class="exercise">'+tasks+'</ol>'+p(hw['submit'])
+    if optional := hw.get('optional'):
+        homework += '<h3>'+e(optional['title'])+'</h3>'+p(optional['text'])+p(optional['rubric'])
     homework += '<div class="actions">'+link(COLAB+topic['homework_notebook'],'Решать домашнюю работу в Colab','btn primary')+link('../notebooks/'+topic['homework_notebook'],'Скачать тетрадь для сдачи','btn',download=True)+'</div>'
     homework += '<p>'+link(handouts+'homework.md','Скачать условия и критерии',download=True)+'</p>'
     parts.extend([section('homework','Домашняя работа',homework),reading_rec(topic['slug']),lesson_pager(i),'</article></div>'])

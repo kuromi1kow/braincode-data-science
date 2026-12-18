@@ -553,5 +553,221 @@
         "explain": "При пороге 35 минут на севере 2 из 3 поздних. При пороге строго выше 38 минут останется только доставка 307, то есть 1 из 3."
       }
     ]
+  },
+  "17-linear-algebra-vectors": {
+    "vector-representation": [
+      {
+        "id": "vector-array-shapes",
+        "title": "Вектор и явные оси",
+        "lead": "Сравните длину, число осей и транспонирование.",
+        "code": "import numpy as np\n\nv = np.array([2, 1, 4])\nrow = v.reshape(1, -1)\ncolumn = v.reshape(-1, 1)\nfor a in (v, row, column):\n    print(a.shape, a.ndim, a.T.shape)",
+        "output": "(3,) 1 (3,)\n(1, 3) 2 (3, 1)\n(3, 1) 2 (1, 3)",
+        "explain": "Транспонирование одномерного массива не добавляет ось. Строка и столбец обмениваются размерами."
+      },
+      {
+        "id": "vector-feature-order",
+        "title": "Проверить соответствие признаков",
+        "lead": "Одинаковые числа описывают разные корзины при перестановке колонок.",
+        "code": "import numpy as np\n\nbasket = np.array([2, 1])\nnames = [\"чай\", \"сэндвич\"]\nprint(dict(zip(names, basket.tolist())))\nprint(dict(zip(names[::-1], basket.tolist())))",
+        "output": "{'чай': 2, 'сэндвич': 1}\n{'сэндвич': 2, 'чай': 1}",
+        "explain": "Сохранение формы ещё не гарантирует сохранение смысла. Проверяйте названия и порядок."
+      }
+    ],
+    "vector-operations": [
+      {
+        "id": "vector-add-drawing",
+        "title": "Нарисовать сложение геометрически",
+        "lead": "Измените координаты A и B и запустите построение.",
+        "code": "import numpy as np\n\nimport matplotlib.pyplot as plt\n\nA = np.array([2, 1])\nB = np.array([1, 3])\ntotal = A + B\nfig, ax = plt.subplots(figsize=(6, 4))\nfor start, end, name, color in [\n    ([0, 0], A, \"A\", \"#19594D\"),\n    (A, total, \"B\", \"#AA4C19\"),\n    ([0, 0], total, \"A+B\", \"#345990\"),\n]:\n    ax.annotate(\"\", xy=end, xytext=start, arrowprops={\"arrowstyle\": \"->\", \"color\": color, \"lw\": 2})\n    ax.annotate(name, xy=end, xytext=(7, 5), textcoords=\"offset points\", color=color)\nax.set_aspect(\"equal\")\nax.set(xlim=(-1, 5), ylim=(-1, 5), xlabel=\"x\", ylabel=\"y\")\nax.grid(alpha=.3)\nprint(\"A+B =\", total.tolist())\nplt.show()",
+        "output": "A+B = [3, 4]",
+        "explain": "Конец цепочки из A и B совпадает с концом вектора суммы (3, 4)."
+      },
+      {
+        "id": "vector-broadcast-deltas",
+        "title": "Сравнить сразу несколько корзин с A",
+        "lead": "Вычтем первую строку массива из всех строк.",
+        "code": "import numpy as np\n\nX = np.array([[2, 1], [1, 3], [4, 1]])\ndelta = X - X[0]\nprint(delta.tolist())\nprint(np.abs(delta).sum(axis=1).tolist())",
+        "output": "[[0, 0], [-1, 2], [2, 0]]\n[0, 3, 2]",
+        "explain": "Получаются три вектора разности. Сумма модулей по оси 1 — расстояние L1 до A."
+      }
+    ],
+    "vector-dot": [
+      {
+        "id": "vector-dot-manual",
+        "title": "Контроль стоимости трёх корзин",
+        "lead": "Посчитайте цены двумя путями и сравните массивы.",
+        "code": "import numpy as np\n\nX = np.array([[2, 1], [1, 3], [4, 1]])\nprices = np.array([500, 900])\nparts = X * prices\nprint(\"Вклады:\", parts.tolist())\nprint(\"Итоги:\", (X @ prices).tolist())\nassert np.array_equal(parts.sum(axis=1), X @ prices)",
+        "output": "Вклады: [[1000, 900], [500, 2700], [2000, 900]]\nИтоги: [1900, 3200, 2900]",
+        "explain": "Три стоимости равны 1 900, 3 200 и 2 900 ₸. Проверка сравнивает сумму отдельных вкладов с матричным произведением."
+      },
+      {
+        "id": "vector-outer-product",
+        "title": "Скалярное и внешнее произведение",
+        "lead": "Проверьте форму двух результатов по одним признакам.",
+        "code": "import numpy as np\n\na = np.array([2, 3])\nb = np.array([4, 5])\nprint(\"dot:\", int(a @ b))\nouter = np.outer(a, b)\nprint(\"outer:\", outer.tolist(), outer.shape)",
+        "output": "dot: 23\nouter: [[8, 10], [12, 15]] (2, 2)",
+        "explain": "Скалярное произведение суммирует соответствующие произведения (23). Внешнее даёт все четыре сочетания двух пар координат."
+      }
+    ],
+    "vector-distance": [
+      {
+        "id": "vector-three-norms",
+        "title": "Сравнить L1, L2 и L∞",
+        "lead": "Используйте вектор со знаком минус. Затем измените его координаты.",
+        "code": "import numpy as np\n\nv = np.array([3, -4])\nprint(float(np.linalg.norm(v, ord=1)))\nprint(float(np.linalg.norm(v, ord=2)))\nprint(float(np.linalg.norm(v, ord=np.inf)))",
+        "output": "7.0\n5.0\n4.0",
+        "explain": "Получаем 7, 5 и 4. Нормы учитывают модули или квадраты, поэтому знак минус не даёт отрицательной длины."
+      },
+      {
+        "id": "vector-cosine-scale",
+        "title": "Косинус одинаковых пропорций",
+        "lead": "Сравните v с его положительной и отрицательной копией.",
+        "code": "import numpy as np\n\nv = np.array([2, 1])\nunit = v / np.linalg.norm(v)\nfor u in (3 * v, -v, np.array([-1, 2])):\n    cos = (v @ u) / (np.linalg.norm(v) * np.linalg.norm(u))\n    value = float(np.round(cos, 2))\n    print(0.0 if value == 0 else value)\nprint(\"Длина единичного:\", round(float(np.linalg.norm(unit)), 2))",
+        "output": "1.0\n-1.0\n0.0\nДлина единичного: 1.0",
+        "explain": "Косинусы 1, −1 и 0. Длина нормализованного v равна 1."
+      },
+      {
+        "id": "vector-nearest-metrics",
+        "title": "Два расстояния могут выбрать разных соседей",
+        "lead": "В координатах A[0,0], B[3,0], C[2,2] сравните две нормы.",
+        "code": "import numpy as np\n\nX = np.array([[0, 0], [3, 0], [2, 2]])\ndelta = X[1:] - X[0]\nprint(\"L1:\", np.linalg.norm(delta, ord=1, axis=1).tolist())\nprint(\"L2:\", np.linalg.norm(delta, axis=1).round(2).tolist())",
+        "output": "L1: [3.0, 4.0]\nL2: [3.0, 2.83]",
+        "explain": "L1 выбирает B с расстоянием 3, L2 выбирает C с расстоянием около 2,83."
+      }
+    ],
+    "vector-scaling": [
+      {
+        "id": "vector-standardize-safe",
+        "title": "Стандартизировать таблицу с постоянным признаком",
+        "lead": "Третий столбец одинаков для всех клиентов. Вычислите преобразование без деления на ноль.",
+        "code": "import numpy as np\n\nX = np.array([[1, 1000, 7], [4, 1100, 7], [2, 1400, 7], [1, 3000, 7]])\nmu = X.mean(axis=0)\nsigma = X.std(axis=0)\nscale = np.where(sigma == 0, 1, sigma)\nZ = (X - mu) / scale\nprint(\"Постоянные:\", (sigma == 0).tolist())\nprint(\"Среднее:\", Z.mean(axis=0).round(6).tolist())\nprint(\"Разброс:\", Z.std(axis=0).round(6).tolist())",
+        "output": "Постоянные: [False, False, True]\nСреднее: [0.0, 0.0, 0.0]\nРазброс: [1.0, 1.0, 0.0]",
+        "explain": "Два изменяющихся признака имеют разброс 1, постоянный остаётся нулевым после центрирования."
+      },
+      {
+        "id": "vector-scaling-plot",
+        "title": "Профили до и после стандартизации",
+        "lead": "Сравните положение P, Q, R и S. Подписи точек соответствуют клиентам.",
+        "code": "import numpy as np\n\nimport matplotlib.pyplot as plt\n\nX = np.array([[1, 1000], [4, 1100], [2, 1400], [1, 3000]])\nZ = (X - X.mean(axis=0)) / X.std(axis=0)\nfig, axes = plt.subplots(1, 2, figsize=(8, 3.6))\nfor ax, data, x, y in [(axes[0], X, \"Визиты\", \"Расходы, ₸\"),\n                      (axes[1], Z, \"Визиты, z\", \"Расходы, z\")]:\n    ax.scatter(data[:, 0], data[:, 1], color=\"#19594D\")\n    for label, (a, b) in zip(\"PQRS\", data):\n        ax.annotate(label, (a, b), xytext=(5, 5), textcoords=\"offset points\")\n    ax.set(xlabel=x, ylabel=y)\n    ax.grid(alpha=.25)\naxes[1].set_aspect(\"equal\", adjustable=\"datalim\")\nfig.tight_layout()\nraw = np.linalg.norm(X - X[0], axis=1)\nscaled = np.linalg.norm(Z - Z[0], axis=1)\nprint(raw.round(2).tolist(), scaled.round(2).tolist())\nplt.show()",
+        "output": "[0.0, 100.04, 400.0, 2000.0] [0.0, 2.45, 0.96, 2.48]",
+        "explain": "График после масштаба показывает расстояния в общих единицах. Численно ближе к P становится R."
+      },
+      {
+        "id": "vector-neighbor-ties",
+        "title": "Мини-проект поиска всех равных соседей",
+        "lead": "В двух разных строках одинаковые признаки. Сохраните все минимальные расстояния.",
+        "code": "import numpy as np\n\nX = np.array([[0, 0], [1, 0], [-1, 0], [0, 2]])\nlabels = np.array([\"P\", \"Q\", \"R\", \"S\"])\ndistances = np.linalg.norm(X - X[0], axis=1)\ndistances[0] = np.inf\nneighbors = labels[np.isclose(distances, distances.min())]\nprint(neighbors.tolist())",
+        "output": "['Q', 'R']",
+        "explain": "Q и R находятся на расстоянии 1. Исключена собственная строка P, но возможные совпадения других объектов сохраняются."
+      }
+    ]
+  },
+  "18-matrices-linear-predictions": {
+    "matrix-data": [
+      {
+        "id": "matrix-index-and-align",
+        "title": "Переставить строки X и y вместе",
+        "lead": "Отсортируйте заказы по расстоянию и сохраните согласование с фактом.",
+        "code": "import numpy as np\n\nX = np.array([[2, 1], [4, 2], [3, 4], [6, 3]])\ny = np.array([20, 25, 29, 45])\norder = np.argsort(X[:, 0])\nprint(X[order].tolist())\nprint(y[order].tolist())",
+        "output": "[[2, 1], [3, 4], [4, 2], [6, 3]]\n[20, 29, 25, 45]",
+        "explain": "Третий исходный заказ становится вторым в обеих таблицах. Его фактическое время остаётся 29 минут."
+      },
+      {
+        "id": "matrix-axis-summary",
+        "title": "Среднее по столбцам и поворот осей",
+        "lead": "Посчитайте средние признаки двумя эквивалентными способами.",
+        "code": "import numpy as np\n\nX = np.array([[2, 1], [4, 2], [3, 4], [6, 3]])\nprint(X.shape, X.T.shape)\nprint(X.mean(axis=0).tolist())\nprint(X.T.mean(axis=1).tolist())",
+        "output": "(4, 2) (2, 4)\n[3.75, 2.5]\n[3.75, 2.5]",
+        "explain": "Средние значения 3,75 км и 2,5 товара. После транспонирования бывшая ось 0 становится осью 1."
+      }
+    ],
+    "matrix-linear-rule": [
+      {
+        "id": "matrix-contribution-audit",
+        "title": "Разложить каждый прогноз на вклады",
+        "lead": "Сверьте произведение матрицы на веса с поэлементными произведениями.",
+        "code": "import numpy as np\n\nX = np.array([[2, 1], [4, 2], [3, 4], [6, 3]])\nw = np.array([4, 2])\nb = 8\nparts = X * w\nprint(parts.tolist())\npred = X @ w + b\nprint(pred.tolist())\nassert np.array_equal(parts.sum(axis=1) + b, pred)",
+        "output": "[[8, 2], [16, 4], [12, 8], [24, 6]]\n[18, 28, 28, 38]",
+        "explain": "Четыре прогноза равны 18, 28, 28 и 38 минутам. Отдельные вклады помогают проверить порядок весов."
+      },
+      {
+        "id": "matrix-unit-conversion",
+        "title": "Перевести километры в метры",
+        "lead": "Измените единицу входа и пересчитайте соответствующий вес.",
+        "code": "import numpy as np\n\nX = np.array([[2., 1.], [5., 2.]])\nw = np.array([4., 2.])\nX_m = X * [1000, 1]\nw_m = w / [1000, 1]\nprint((X @ w + 8).tolist())\nprint((X_m @ w_m + 8).tolist())",
+        "output": "[18.0, 32.0]\n[18.0, 32.0]",
+        "explain": "Переход от км к метрам сохраняет прогноз, если коэффициент переведён из мин/км в мин/м."
+      },
+      {
+        "id": "matrix-broadcast-error-shapes",
+        "title": "Ошибка broadcasting при вычислении остатка",
+        "lead": "Сравните формы при вычитании вектора и столбца.",
+        "code": "import numpy as np\n\ny = np.array([20, 25, 29, 45])\npred = np.array([18, 28, 28, 38])\nwrong = y - pred[:, None]\nright = y - pred\nprint(wrong.shape, right.shape)\nprint(right.tolist())",
+        "output": "(4, 4) (4,)\n[2, -3, 1, 7]",
+        "explain": "Случайное расширение формирует 16 попарных разностей. Нужны четыре остатка для соответствующих заказов."
+      }
+    ],
+    "matrix-errors": [
+      {
+        "id": "matrix-mae-rmse-compare",
+        "title": "Сравнить два одинаковых MAE",
+        "lead": "В первом случае все ошибки по 3, во втором одна ошибка равна 12.",
+        "code": "import numpy as np\n\nfor errors in (np.array([3, 3, 3, 3]), np.array([0, 0, 0, 12])):\n    mae = np.abs(errors).mean()\n    rmse = np.sqrt((errors ** 2).mean())\n    print(float(mae), float(rmse))",
+        "output": "3.0 3.0\n3.0 6.0",
+        "explain": "MAE обеих групп равно 3, RMSE равны 3 и 6. Квадратичная метрика сильнее реагирует на одну большую ошибку."
+      },
+      {
+        "id": "matrix-residual-plot",
+        "title": "Нарисовать остатки по заказам",
+        "lead": "Измените предсказание одного заказа и посмотрите, как меняется ошибка.",
+        "code": "import numpy as np\n\nimport matplotlib.pyplot as plt\n\ny = np.array([20, 25, 29, 45])\npred = np.array([18, 28, 28, 38])\nresidual = y - pred\nfig, ax = plt.subplots(figsize=(6, 3.8))\nax.bar([\"D1\", \"D2\", \"D3\", \"D4\"], residual, color=[\"#19594D\" if r >= 0 else \"#AA4C19\" for r in residual])\nax.axhline(0, color=\"#28383B\", linewidth=1)\nax.set(ylabel=\"Факт − прогноз, мин\", xlabel=\"Заказ\")\nprint(\"MAE:\", float(np.abs(residual).mean()))\nfig.tight_layout()\nplt.show()",
+        "output": "MAE: 3.25",
+        "explain": "D4 оказалась дольше оценки на семь минут. У D2 отрицательный остаток, прогноз выше факта."
+      }
+    ],
+    "matrix-transform": [
+      {
+        "id": "matrix-manual-product",
+        "title": "Восстановить матричное умножение вручную",
+        "lead": "Запустите вычисление через скалярные произведения строк и столбцов.",
+        "code": "import numpy as np\n\nA = np.array([[1, 2], [3, 4]])\nB = np.array([[2, 1], [0, 3]])\nmanual = [[int(row @ col) for col in B.T] for row in A]\nprint(manual)\nprint((A @ B).tolist())\nassert np.array_equal(manual, A @ B)",
+        "output": "[[2, 7], [6, 15]]\n[[2, 7], [6, 15]]",
+        "explain": "В верхней правой ячейке сумма 1 × 1 + 2 × 3 = 7. Остальные ячейки вычисляются тем же правилом."
+      },
+      {
+        "id": "matrix-transform-order",
+        "title": "Поменять порядок отражения и растяжения",
+        "lead": "Сравните две композиции матриц на векторе [2, 3].",
+        "code": "import numpy as np\n\nv = np.array([2, 3])\nswap = np.array([[0, 1], [1, 0]])\nscale = np.diag([2, 1])\nprint((swap @ scale @ v).tolist())\nprint((scale @ swap @ v).tolist())",
+        "output": "[3, 4]\n[6, 2]",
+        "explain": "Сначала растянуть, потом поменять оси — [3, 4]. Обратный порядок даёт [6, 2]."
+      },
+      {
+        "id": "matrix-multiple-outputs",
+        "title": "Вычислить время и цену одним произведением",
+        "lead": "Столбцы W содержат отдельные коэффициенты для времени и стоимости.",
+        "code": "import numpy as np\n\nX = np.array([[2, 1], [4, 2], [3, 4], [6, 3]])\nW = np.array([[4, 100], [2, 50]])\nb = np.array([8, 200])\npred = X @ W + b\nprint(pred.shape)\nprint(pred.tolist())",
+        "output": "(4, 2)\n[[18, 450], [28, 700], [28, 700], [38, 950]]",
+        "explain": "В первой строке 18 минут и 450 ₸. У двух выходов разные единицы, хотя они вычисляются в одной матрице."
+      }
+    ],
+    "matrix-learning": [
+      {
+        "id": "matrix-rank-demo",
+        "title": "Два набора весов при зависимых признаках",
+        "lead": "Вторая колонка — удвоенная первая. Сравните прогнозы.",
+        "code": "import numpy as np\n\nX = np.array([[1, 2], [2, 4], [3, 6]])\nprint(\"Ранг:\", int(np.linalg.matrix_rank(X)))\nprint((X @ [4, 0]).tolist())\nprint((X @ [0, 2]).tolist())",
+        "output": "Ранг: 1\n[4, 8, 12]\n[4, 8, 12]",
+        "explain": "Ранг равен 1. Две системы коэффициентов предсказывают одинаковые значения 4, 8 и 12."
+      },
+      {
+        "id": "matrix-least-squares",
+        "title": "Мини-проект первого подбора коэффициентов",
+        "lead": "Найдите веса и свободный член по четырём учебным наблюдениям. Округлите вывод для сверки.",
+        "code": "import numpy as np\n\nX = np.array([[2, 1], [4, 2], [3, 4], [6, 3]])\ny = np.array([20, 25, 29, 45])\ndesign = np.column_stack([X, np.ones(len(X))])\nparams, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)\npred = design @ params\nprint(\"w, b:\", params.round(2).tolist())\nprint(\"Ранг:\", int(rank))\nprint(\"MAE на обучении:\", round(float(np.abs(y - pred).mean()), 2))\nprint(\"RMSE на обучении:\", round(float(np.sqrt(np.mean((y - pred) ** 2))), 2))",
+        "output": "w, b: [5.2, 2.1, 5.0]\nРанг: 3\nMAE на обучении: 2.5\nRMSE на обучении: 3.06",
+        "explain": "Метод выбирает коэффициенты по наблюдениям. Полученные метрики относятся к данным подбора, для оценки будущих прогнозов понадобится другая выборка."
+      }
+    ]
   }
 }

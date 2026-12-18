@@ -609,5 +609,55 @@
         "code": "import pandas as pd\n\nraw = pd.DataFrame([\n    (301, \"Центр\", 2.0, 18), (302, \"Центр\", 2.5, 22),\n    (303, \"Центр\", 3.0, 26), (304, \"Центр\", 3.5, 30),\n    (305, \"Север\", 5.0, 32), (306, \"Север\", 5.5, 38),\n    (307, \"Север\", 6.0, 90), (308, \"Север\", 6.5, None),\n    (306, \"Север\", 5.5, 38),\n], columns=[\"id\", \"zone\", \"km\", \"minutes\"])\n\nnorth = raw.drop_duplicates().loc[lambda table: table[\"zone\"] == \"Север\"]\nprint((north[\"minutes\"].dropna() > 35).sum())"
       }
     ]
+  },
+  "17-linear-algebra-vectors": {
+    "title": "Что даёт операция с векторами?",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "Какова стоимость корзины в тенге?",
+        "context": "Два чая по 500 ₸ и один сэндвич за 900 ₸.",
+        "answer": 1900,
+        "options": [],
+        "hint": "Найдите два вклада и сложите.",
+        "why": "Скалярное произведение [2,1] и [500,900] равно 1900.",
+        "code": "import numpy as np\n\na = np.array([2, 1])\nprices = np.array([500, 900])\nprint(a @ prices)"
+      },
+      {
+        "kind": "number",
+        "prompt": "Какова евклидова длина вектора?",
+        "context": "Вектор имеет координаты (3, −4).",
+        "answer": 5,
+        "options": [],
+        "hint": "Сложите квадраты координат и извлеките квадратный корень.",
+        "why": "Корень из (9 + 16) равен 5.",
+        "code": "import numpy as np\n\nv = np.array([3, -4])\nprint(int(np.linalg.norm(v)))"
+      }
+    ]
+  },
+  "18-matrices-linear-predictions": {
+    "title": "Посчитаем прогноз и ошибку",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "Каков прогноз времени?",
+        "context": "5 км и 2 товара, веса 4 и 2, базовое время 8 мин.",
+        "answer": 32,
+        "options": [],
+        "hint": "Сложите произведения 5×4 и 2×2 и добавьте 8.",
+        "why": "20 + 4 + 8 = 32 минуты.",
+        "code": "import numpy as np\n\nx = np.array([5, 2])\nw = np.array([4, 2])\nprint(x @ w + 8)"
+      },
+      {
+        "kind": "number",
+        "prompt": "Какова средняя абсолютная ошибка?",
+        "context": "Факт 20, 24, 30 минут, прогноз 18, 25, 30.",
+        "answer": 1,
+        "options": [],
+        "hint": "Возьмите абсолютные остатки 2, 1, 0 и поделите их сумму на 3.",
+        "why": "MAE = 1 минута.",
+        "code": "import numpy as np\n\nactual = np.array([20, 24, 30])\npred = np.array([18, 25, 30])\nprint(int(np.abs(actual - pred).mean()))"
+      }
+    ]
   }
 }

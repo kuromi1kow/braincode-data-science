@@ -684,5 +684,27 @@
     "reader": "lectures/16-exploratory-data-analysis",
     "notebook": "16-exploratory-data-analysis.ipynb",
     "homework_notebook": "16-exploratory-data-analysis-homework.ipynb"
+  },
+  {
+    "slug": "17-linear-algebra-vectors",
+    "title": "Линейная алгебра. Векторы",
+    "module": "Линейная алгебра",
+    "summary": "Представляем корзины и клиентов векторами, считаем скалярное произведение, нормы и расстояния, сравниваем соседей после стандартизации.",
+    "keywords": "линейная алгебра вектор скаляр координаты numpy shape norm L1 L2 euclidean евклидово расстояние манхэттенское косинусное сходство cosine стандартизация ближайший сосед dot broadcasting",
+    "week": "21–27 декабря 2026",
+    "reader": "lectures/17-linear-algebra-vectors",
+    "notebook": "17-linear-algebra-vectors.ipynb",
+    "homework_notebook": "17-linear-algebra-vectors-homework.ipynb"
+  },
+  {
+    "slug": "18-matrices-linear-predictions",
+    "title": "Матрицы и первые прогнозы",
+    "module": "Линейная алгебра",
+    "summary": "Переходим от матриц признаков к линейному прогнозу времени. Изучаем X @ w + b, MAE, RMSE, матричные преобразования и подбор весов.",
+    "keywords": "линейная алгебра матрица numpy transpose np.matmul прогноз линейная модель коэффициенты веса свободный член residual MAE MSE RMSE матричное умножение ранг линейная зависимость least squares",
+    "week": "21–27 декабря 2026",
+    "reader": "lectures/18-matrices-linear-predictions",
+    "notebook": "18-matrices-linear-predictions.ipynb",
+    "homework_notebook": "18-matrices-linear-predictions-homework.ipynb"
   }
 ]
