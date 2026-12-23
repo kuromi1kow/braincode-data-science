@@ -659,5 +659,30 @@
         "code": "import numpy as np\n\nactual = np.array([20, 24, 30])\npred = np.array([18, 25, 30])\nprint(int(np.abs(actual - pred).mean()))"
       }
     ]
+  },
+  "embeddings-semantic-search": {
+    "title": "Проверим близость векторов и выбор документов",
+    "rounds": [
+      {
+        "kind": "number",
+        "prompt": "Каков косинус между котом и кошкой?",
+        "context": "Векторы [2,1,0] и [1,2,0].",
+        "answer": 0.8,
+        "options": [],
+        "hint": "Скалярное произведение 4, произведение норм 5.",
+        "why": "4 / 5 = 0,8.",
+        "code": "import numpy as np\n\ncat = np.array([2, 1, 0])\nkitty = np.array([1, 2, 0])\nscore = (cat @ kitty) / (np.linalg.norm(cat) * np.linalg.norm(kitty))\nprint(round(float(score), 2))"
+      },
+      {
+        "kind": "number",
+        "prompt": "Сколько вкладов в RRF получает документ, найденный обоими способами?",
+        "context": "Лексический и семантический поиск оба вернули введение в SQL.",
+        "answer": 2,
+        "options": [],
+        "hint": "Каждый метод даёт один вклад за место документа.",
+        "why": "Документ появляется в двух списках и получает два слагаемых.",
+        "code": "rankings = [[\"Справочник\", \"Введение\"], [\"Введение\", \"Основы\"]]\nprint(sum(\"Введение\" in ranking for ranking in rankings))"
+      }
+    ]
   }
 }

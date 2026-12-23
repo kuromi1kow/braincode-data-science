@@ -525,6 +525,8 @@ def reading_page(topic, previous):
     previous_link = link(previous['slug']+'.html', 'Повторить · '+previous_title)
     entries = [(chapter['id'], chapter['title']) for chapter in topic['chapters']]
     navigation = entries+[('guided-practice','Интерактивная практика'),('exercise', 'Самопроверка'), ('sources', 'Что читать дальше')]
+    if topic.get('materials'):
+        navigation.insert(0, ('materials', 'Материалы занятия'))
     if continuation := reading.get(topic['slug']):
         navigation.append(('next-reading', continuation.get('label', 'Самостоятельное чтение')))
     first = entries[0][0]
@@ -536,8 +538,11 @@ def reading_page(topic, previous):
             +link('../notebooks/'+notebook, 'Скачать блокнот', 'btn', download=True)+'</div></header>'
             '<div class="layout">'+section_menu(navigation, reader=True)+'<article class="reading">')
     body += p(topic['opening'])+'<p class="transition-back">'+previous_link+'</p>'
+    if materials := topic.get('materials'):
+        links = ''.join('<li>'+link(item['url'],item['title'],download=item.get('download',False))+'</li>' for item in materials)
+        body += section('materials', 'Материалы занятия', '<ul class="reading-list">'+links+'</ul>')
     if dataset := topic.get('dataset'):
-        body += '<p>'+link('../data/'+dataset, 'Скачать исходный CSV', download=True)+'</p>'
+        body += '<p>'+link('../data/'+dataset, 'Скачать '+dataset, download=True)+'</p>'
     body += p('Запускайте ячейки сверху вниз. В следующих примерах используются данные из предыдущих.')
     body += subsection_index(entries, 'Главы для чтения')
     for chapter in topic['chapters']:
@@ -561,6 +566,8 @@ def reading_page(topic, previous):
 
 def reading_targets(topic):
     yield "guided-practice", read("guided_practice")[topic["slug"]]["title"], "интерактивная практика задача"
+    if topic.get('materials'):
+        yield 'materials', 'Материалы занятия', 'презентация Google Drive 3D'
     for chapter in topic['chapters']:
         yield chapter['id'], chapter['title'], chapter['lead']+' '+identifiers(chapter['code'])
     yield 'exercise', 'Попробуйте самостоятельно', 'самопроверка упражнения'
@@ -582,6 +589,9 @@ def reading_notebook(topic):
     content += [('markdown', f"## Самопроверка\n\n{exercise['question']}"),
                 ('code', '# Ваше решение'),
                 ('markdown', f"**Контроль.** {exercise['answer']}\n\n## Что читать дальше\n\n{references}")]
+    if extension := topic.get('colab_extension'):
+        content.append(('markdown', extension['intro']))
+        content.extend(('code', source) for source in extension['cells'])
     cells = []
     for number, (kind, source) in enumerate(content):
         cell = dict(cell_type=kind, id=f'reading-{number}', metadata={}, source=source.splitlines(keepends=True))
