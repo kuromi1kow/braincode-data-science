@@ -15,7 +15,7 @@
     active = undefined;
   }
 
-  for (const box of document.querySelectorAll("[data-run-python]")) {
+  for (const [index, box] of document.querySelectorAll("[data-run-python]").entries()) {
     const original = box.querySelector("pre code").textContent;
     const pre = box.querySelector("pre");
     const panel = document.createElement("div");
@@ -35,6 +35,29 @@
     let running = false;
     editor.rows = Math.max(3, Math.min(14, original.split("\n").length + 1));
     editor.value = original;
+    const draftKey = "braincode:draft:" + location.pathname + ":" + index;
+    const draft = document.createElement("small");
+    draft.className = "setup-note";
+    draft.hidden = true;
+    panel.querySelector(".cell-actions").after(draft);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(draftKey));
+      if (saved?.original === original && typeof saved.code === "string") {
+        editor.value = saved.code;
+        reset.hidden = draft.hidden = false;
+        draft.textContent = "Восстановлен ваш код из этой вкладки.";
+      }
+    } catch {}
+    function saveDraft() {
+      draft.hidden = editor.value === original;
+      try {
+        if (draft.hidden) sessionStorage.removeItem(draftKey);
+        else sessionStorage.setItem(draftKey, JSON.stringify({original, code: editor.value}));
+        draft.textContent = "Черновик сохранён в этой вкладке.";
+      } catch {
+        draft.textContent = "Браузер не сохранил черновик. Скопируйте код перед выходом.";
+      }
+    }
     const gutter = panel.querySelector(".line-numbers");
     function updateLines() {
       const count = editor.value.split("\n").length;
@@ -188,13 +211,13 @@
           file: box.dataset.file ? new URL(box.dataset.file, document.baseURI).href : null});
       } catch { stop(unavailable); }
     }
-    editor.addEventListener("input", () => { reset.hidden = editor.value === original; updateLines(); clearResult(); });
+    editor.addEventListener("input", () => { reset.hidden = editor.value === original; saveDraft(); updateLines(); clearResult(); });
     guess?.addEventListener("input", clearResult);
     run.addEventListener("click", execute);
     editor.addEventListener("keydown", event => {
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); execute(); }
     });
-    reset.addEventListener("click", () => { editor.value = original; reset.hidden = true; updateLines(); clearResult(); editor.focus(); });
+    reset.addEventListener("click", () => { editor.value = original; reset.hidden = true; saveDraft(); updateLines(); clearResult(); editor.focus(); });
     box.querySelector(".codebar span").textContent = "Python · редактор";
     copy.setAttribute("aria-label", "Скопировать код из редактора");
     if (box.dataset.series && box.parentElement && [...document.querySelectorAll("[data-series]")].some(other=>other!==box && other.dataset.series===box.dataset.series && (other.compareDocumentPosition(box)&Node.DOCUMENT_POSITION_FOLLOWING))) {

@@ -263,7 +263,7 @@ def lesson(i,t):
     body+=guided_practice(t['slug'])
     body+=section('workshop','Лаборатория · '+labs[str(num)]['title'],section_lead(paths, 'workshop')+workshop(num,t))
     demo=''.join(p(x) for x in t['example'])+code(t['code'])+p(t['explain'])
-    homework_title = '<h3 id="homework">Домашнее задание</h3>' if homework_nb else '<h3>Домашнее задание</h3>'
+    homework_title = '<h3 id="homework">Домашнее задание</h3>'
     practice = '<h3>Пример из блокнота</h3>' + demo + '<h3>Работа на занятии</h3>' + listing(t['practice'], 'ol')
     practice += homework_title + listing(t['homework'], 'ol') + p('Сохраните блокнот с выполненными ячейками, проверочными примерами и коротким выводом своими словами.')
     if homework_nb:
@@ -360,6 +360,8 @@ def search_targets(i, topic):
 
     if 'reader' in topic:
         guide = read(topic['reader'])
+        if lab := guide.get('stat_lab'):
+            yield 'experiment', lab['title'], lab['intro']
         examples = notebook_examples(topic['notebook'])
         for chapter in guide['chapters']:
             yield chapter['anchor'], chapter['title'], ''
@@ -400,6 +402,18 @@ def search_targets(i, topic):
             yield 'numpy-homework', topic['exercise_collection']['title'], '100 упражнений дз NumPy'
 
 
+def stat_lab(lab):
+    controls = f"""<div class="stat-lab" data-stat-lab="{lab['kind']}" hidden>
+        <label for="stat-input">{e(lab['label'])} <output for="stat-input"></output></label>
+        <input id="stat-input" type="range" min="{lab['min']}" max="{lab['max']}" step="{lab['step']}" value="{lab['value']}">
+        <div class="stat-scale"><span>{lab['min']}</span><span>{lab['max']}</span></div>
+        <div class="stat-chart" aria-hidden="true"></div>
+        <div class="stat-summary" role="status"></div>
+        <button type="button">Вернуть исходные данные</button>
+    </div>"""
+    return section('experiment', lab['title'], p(lab['intro']) + controls + reveal('Разобрать ответ', p(lab['answer'])))
+
+
 def prepared_lesson(i, topic):
     guide = read(topic['reader'])
     chapters = guide['chapters']
@@ -421,6 +435,9 @@ def prepared_lesson(i, topic):
         nav.append((chapter['anchor'], chapter['title']))
         if explorer and chapter['anchor'] == explorer['after']:
             nav.append((explorer['anchor'], explorer['title']))
+    lab = guide.get('stat_lab')
+    if lab:
+        nav.append(('experiment', lab['title']))
     nav += [('book-text',reading_label),('guided-practice','Интерактивная практика')]
     if extra_practice:
         nav.append(('extra-practice', 'Задачи для тренировки'))
@@ -430,6 +447,8 @@ def prepared_lesson(i, topic):
     first = chapters[0]['anchor']
     opening = 'transition' if bridge else first
     shortcuts = [link('#'+opening, 'Начать лекцию')] if explorer else []
+    if lab:
+        shortcuts.append(link('#experiment','Провести эксперимент'))
     shortcuts.extend([slides_link, link('#book-text',reading_label)])
     if extra_practice:
         shortcuts.append(link('#extra-practice', 'Задачи для тренировки'))
@@ -482,6 +501,8 @@ def prepared_lesson(i, topic):
             parts.append(section(explorer['anchor'], explorer['title'], render() + p(task)
                                  + code(source, dataset=dataset)))
 
+    if lab:
+        parts.append(stat_lab(lab))
     book_reading = ''.join(book_discussion(item, n) for n, item in enumerate(guide['reading'], 1))
     parts.append(section('book-text',guide.get('reading_title', 'Из книг · применяем к данным кафе'),book_reading+
                          '<h3>Документация к примерам</h3><ul>'+''.join('<li>'+link(url,label)+'</li>' for label,url in guide['sources'])+'</ul>'))

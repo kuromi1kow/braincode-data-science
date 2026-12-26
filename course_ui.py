@@ -57,6 +57,8 @@ def page(title, body, *, active, depth="", description="Учебник Data Scie
             data = json.dumps(pending).replace('<', r'\u003c')
             enhancements.append(f'<script type="application/json" id="cafe-pending">{data}</script>')
         enhancements.append(f'<script defer src="{depth}{asset_url("assets/cafe-charts.js")}"></script>')
+    if 'data-stat-lab=' in body:
+        enhancements.append(f'<script defer src="{depth}{asset_url("assets/stat-labs.js")}"></script>')
     if 'data-practice=' in body:
         enhancements.append(f'<script defer src="{depth}{asset_url("assets/guided-practice.js")}"></script>')
     if '<figure' in body or 'data-run-python' in body:
@@ -120,21 +122,26 @@ def home(course, reading):
     # Existing bookmarks may point to any of these fragments on the old landing page.
     anchors = ''.join(f'<span id="{key}" data-moved-to="{CATALOG}#{key}"></span>'
                       for key in ("lessons", "track-1", "track-2", "track-9"))
-    if week := course[-1].get("week") or course[-1].get("module"):
-        group_resource = (f'<a href="{CATALOG}#week-plan"><strong>План занятий группы</strong>'
-                          f'<span>{e(week)}. Темы и материалы к встречам.</span></a>')
-    else:
-        group_resource = (f'<a href="{CATALOG}"><strong>Занятия курса</strong>'
-                          '<span>Темы, примеры и практические задания.</span></a>')
+    latest = ''.join(
+        f'<article><span class="eyebrow">Занятие {i}</span>'
+        f'<h3><a href="lessons/{e(t["slug"])}.html">{e(t["title"])}</a></h3>'
+        f'<p>{e(t["summary"])}</p>'
+        f'<div>{link("lessons/"+t["slug"]+".html#guided-practice","Практика")}'
+        f'{link("lessons/"+t["slug"]+".html#homework","Домашнее задание")}</div></article>'
+        for i, t in list(enumerate(course, 1))[-3:])
     body = f"""
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">Учебник по Data Science · {lesson_count(len(course))}</p>
         <h1>Анализ данных<br><span>на Python</span></h1>
-        <p class="intro">От первой строки кода до отчёта о продажах кафе. Запускайте Python прямо в уроке и проверяйте, из каких заказов складывается график.</p>
+        <p class="intro">Научитесь очищать данные, писать запросы на SQL и проверять гипотезы. Меняйте код и запускайте его прямо в уроках.</p>
         <div class="actions">{anchors}{start_link([*course, *reading.values()], "lessons/")}
           {link(CATALOG, 'Вся программа', 'btn')}</div>
         <p id="reading-place" hidden></p>
+        <form action="{CATALOG}" class="quick-search" role="search">
+          <input name="q" type="search" required aria-label="Поиск по курсу" placeholder="Тема, номер или Python-код">
+          <button type="submit" class="btn primary">Найти</button>
+        </form>
         <p class="course-author">Автор курса · Assylkhan Geniyat</p>
       </div>
       <figure class="course-example" data-cafe-chart="daily">
@@ -144,8 +151,14 @@ def home(course, reading):
         <a href="lessons/12-data-visualization.html#line">Разобрать график в занятии 12 <span aria-hidden="true">→</span></a>
       </figure>
     </section>
+    <section class="latest" aria-labelledby="recent-title">
+      <div class="recent-heading"><h2 id="recent-title">Новые занятия</h2>
+        {link(CATALOG, "Все занятия →")}
+      </div>
+      <div class="recent-grid">{latest}</div>
+    </section>
     <nav class="home-resources" aria-label="Ресурсы для учёбы">
-      {group_resource}
+      <a href="{CATALOG}#lessons"><strong>Практика по курсу</strong><span>Проверьте свой прогресс и вернитесь к нерешённым задачам.</span></a>
       <a href="books.html"><strong>Книжная полка</strong><span>Главы учебников и вопросы для вдумчивого чтения.</span></a>
       <a href="materials.html"><strong>Материалы группы</strong><span>Папки занятий, установка Python и дополнительные упражнения.</span></a>
     </nav>
@@ -202,10 +215,13 @@ def catalog(course, sections_by_lesson, reading):
                 for anchor, label, terms in sections_by_lesson[topic['slug']]
             )
             rows.append(f"""
-              <li{row_anchor} data-lesson="{e(keywords)}" data-lesson-number="{lesson_number}"><a class="lesson-link{row_kind}" href="{filename}">
+              <li{row_anchor} data-slug="{e(topic['slug'])}" data-lesson="{e(keywords)}" data-lesson-number="{lesson_number}"><a class="lesson-link{row_kind}" href="{filename}">
                 <span class="number">{lesson_number}</span>
                 <span><strong{title_anchor}>{e(title)}</strong>{reading_label}<span class="blurb">{e(topic['summary'])}</span></span>
-              </a><div class="search-hits" hidden><ul aria-label="Разделы занятия">{matches}</ul>
+              </a><div class="topic-links">
+                {link(filename+"#guided-practice","Практика")}
+                {link(filename+("#numpy-homework" if number == 9 else "#homework"),"Домашнее задание") if number else ""}<span class="solved-count" hidden></span>
+              </div><div class="search-hits" hidden><ul aria-label="Разделы занятия">{matches}</ul>
                 <button type="button" class="more-hits" aria-expanded="false" hidden></button></div></li>""")
         sections.append(f"""
           <section class="module" id="{anchor}" aria-labelledby="{anchor}-heading">
@@ -223,6 +239,13 @@ def catalog(course, sections_by_lesson, reading):
       </header>
       <div id="lessons">
         <div id="catalog-tools" class="catalog-tools" hidden>
+          <div class="course-meter" hidden>
+            <div><strong>Практика по занятиям</strong> <span></span>
+              <progress aria-label="Решено задач"></progress>
+              <small>Результаты сохраняются в этом браузере.</small>
+            </div>
+            <a class="btn" href="#lessons">Продолжить практику</a>
+          </div>
           <label class="search"><span>Поиск по программе</span>
             <input id="lesson-search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Например, циклы или pandas…"></label>
           <details class="module-picker"><summary>Раздел программы<span></span></summary>

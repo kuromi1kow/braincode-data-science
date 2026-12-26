@@ -129,6 +129,40 @@ if (tools) {
     saveFilters();
     field.focus();
   });
+  const meter = tools.querySelector(".course-meter");
+  function refreshPractice() {
+    let solved = 0, total = 0, next;
+    try {
+      for (const item of document.querySelectorAll("[data-lesson][data-slug]")) {
+        const raw = localStorage.getItem("braincode:practice:v1:" + item.dataset.slug);
+        let done = [];
+        try { done = JSON.parse(raw) || []; } catch {}
+        const count = Array.isArray(done) ? [0,1].filter(i => done.includes(i)).length : 0;
+        const badge = item.querySelector(".solved-count");
+        badge.hidden = !count;
+        badge.textContent = count === 2 ? "✓ Обе задачи решены" : "Решено 1 из 2";
+        if (!item.dataset.lessonNumber) continue;
+        total += 2;
+        solved += count;
+        if (count === 1 || (!next && !count)) {
+          if (!next || !next.partial) next = {item, partial: count === 1};
+        }
+      }
+    } catch { return; }
+    const bar = meter.querySelector("progress");
+    bar.max = total;
+    bar.value = solved;
+    meter.querySelector("span").textContent = solved + " из " + total;
+    const link = meter.querySelector("a");
+    link.hidden = !next;
+    if (next) {
+      link.href = next.item.querySelector(".topic-links a").href;
+      link.textContent = "К задачам занятия " + Number(next.item.dataset.lessonNumber) + " →";
+    }
+    meter.hidden = false;
+  }
+  window.addEventListener("pageshow", refreshPractice);
+  window.addEventListener("storage", refreshPractice);
   tools.hidden = false;
   tools.querySelector(".module-picker").open = window.matchMedia("(min-width: 801px)").matches;
   restoreFilters();

@@ -115,5 +115,5 @@ for (const activity of document.querySelectorAll("[data-practice]")) {
     check.addEventListener("click", verify);
     paint();
   });
-  showRound(0, false);
+  showRound(completed.includes(0) && !completed.includes(1) ? 1 : 0, false);
 }
