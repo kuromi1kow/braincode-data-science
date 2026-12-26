@@ -139,7 +139,7 @@ button:disabled { opacity: .55; cursor: default; }
 .lesson-shortcuts { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: .5rem; }
 .lesson-shortcuts a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .95rem; }
 .week-plan {
-  display: grid; grid-template-columns: 1.05fr repeat(2, minmax(0,1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   margin-top: 1.5rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--surface);
 }
 .week-plan > div, .week-plan a { padding: 1.15rem 1.35rem; }

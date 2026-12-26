@@ -13,7 +13,7 @@ self.onmessage = async ({data}) => {
     runtime ??= loadPyodide({indexURL});
     py = await runtime;
     const sources = [...data.before, data.source].join("\n");
-    const packages = ["numpy", "pandas", "matplotlib"].filter(pkg =>
+    const packages = ["numpy", "pandas", "matplotlib", "scipy"].filter(pkg =>
       new RegExp("(?:^|\\n)\\s*(?:import|from)\\s+" + pkg + "\\b").test(sources));
     if (packages.length) {
       self.postMessage({stage: "packages", name: packages.join(", ")});

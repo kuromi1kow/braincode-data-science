@@ -2,7 +2,7 @@
 
 [Сайт курса](https://kuromi1kow.github.io/braincode-data-science/) · [Программа занятий](https://kuromi1kow.github.io/braincode-data-science/lessons/index.html) · [Книжная полка](https://kuromi1kow.github.io/braincode-data-science/books.html) · [Папка преподавателя на Google Диске](https://drive.google.com/drive/folders/1K83MMSPBBTlHrZSS0A0OPjuO8QI8KvS7)
 
-Материалы для студентов Assylkhan Geniyat. Восемнадцать занятий охватывают основы Data Science и Python, массивы NumPy, таблицы pandas, очистку данных, визуализацию, SQL, разведочный анализ данных и линейную алгебру. В каждом уроке есть разбор, исполняемые примеры, практика, домашнее задание и чтение.
+Материалы для студентов Assylkhan Geniyat. Программа из 21 занятия охватывает основы Data Science и Python, массивы NumPy, таблицы pandas, очистку данных, визуализацию, SQL, разведочный анализ данных, линейную алгебру, статистику и теорию вероятностей. В каждом уроке есть разбор, исполняемые примеры, практика, домашнее задание и чтение.
 
 ## Для преподавателя
 

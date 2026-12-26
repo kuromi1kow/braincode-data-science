@@ -706,5 +706,35 @@
     "reader": "lectures/18-matrices-linear-predictions",
     "notebook": "18-matrices-linear-predictions.ipynb",
     "homework_notebook": "18-matrices-linear-predictions-homework.ipynb"
+  },
+  {
+    "slug": "19-descriptive-statistics",
+    "title": "Описательная статистика",
+    "module": "Статистика и вероятность",
+    "summary": "Сравним среднее и медиану, измерим разброс и выясним, как один долгий заказ меняет отчёт об ожидании.",
+    "keywords": "NumPy · quantile NumPy · std",
+    "reader": "lectures/19-descriptive-statistics",
+    "notebook": "19-descriptive-statistics.ipynb",
+    "homework_notebook": "19-descriptive-statistics-homework.ipynb"
+  },
+  {
+    "slug": "20-probability-bayes",
+    "title": "Вероятность и формула Байеса",
+    "module": "Статистика и вероятность",
+    "summary": "Посчитаем шансы на двух кубиках и разберёмся, как часто предупреждение алгоритма указывает на реальную нехватку товара.",
+    "keywords": "NumPy · Generator.integers",
+    "reader": "lectures/20-probability-bayes",
+    "notebook": "20-probability-bayes.ipynb",
+    "homework_notebook": "20-probability-bayes-homework.ipynb"
+  },
+  {
+    "slug": "21-hypothesis-testing",
+    "title": "Проверка гипотез",
+    "module": "Статистика и вероятность",
+    "summary": "Сравним две группы в A/B-тесте. Рассчитаем p-значение и доверительный интервал, чтобы оценить, достаточно ли велика прибавка.",
+    "keywords": "SciPy · ttest_ind ASA · интерпретация p-значений",
+    "reader": "lectures/21-hypothesis-testing",
+    "notebook": "21-hypothesis-testing.ipynb",
+    "homework_notebook": "21-hypothesis-testing-homework.ipynb"
   }
 ]

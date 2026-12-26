@@ -106,11 +106,21 @@ def start_link(course, prefix=""):
             f'data-resume="{e(slugs)}">Начать занятие 1</a>')
 
 
+def lesson_count(n):
+    form = "занятий"
+    if n % 100 not in range(11, 15):
+        if n % 10 == 1:
+            form = "занятие"
+        elif 2 <= n % 10 <= 4:
+            form = "занятия"
+    return f"{n} {form}"
+
+
 def home(course, reading):
     # Existing bookmarks may point to any of these fragments on the old landing page.
     anchors = ''.join(f'<span id="{key}" data-moved-to="{CATALOG}#{key}"></span>'
                       for key in ("lessons", "track-1", "track-2", "track-9"))
-    if week := course[-1].get("week"):
+    if week := course[-1].get("week") or course[-1].get("module"):
         group_resource = (f'<a href="{CATALOG}#week-plan"><strong>План занятий группы</strong>'
                           f'<span>{e(week)}. Темы и материалы к встречам.</span></a>')
     else:
@@ -119,7 +129,7 @@ def home(course, reading):
     body = f"""
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Учебник по Data Science · {len(course)} занятий</p>
+        <p class="eyebrow">Учебник по Data Science · {lesson_count(len(course))}</p>
         <h1>Анализ данных<br><span>на Python</span></h1>
         <p class="intro">От первой строки кода до отчёта о продажах кафе. Запускайте Python прямо в уроке и проверяйте, из каких заказов складывается график.</p>
         <div class="actions">{anchors}{start_link([*course, *reading.values()], "lessons/")}
@@ -159,14 +169,15 @@ def catalog(course, sections_by_lesson, reading):
             topic = continuation
 
     week_plan = ""
-    if week := course[-1].get("week"):
+    if week := course[-1].get("week") or course[-1].get("module"):
         week_links = [
             f'<a href="{e(topic["slug"])}.html"><span>Лекция {number}</span>'
             f'<strong>{e(topic["title"])}</strong></a>'
-            for number, topic in enumerate(course, start=1) if topic.get("week") == week
+            for number, topic in enumerate(course, start=1) if topic.get("week", topic["module"]) == week
         ]
+        heading = "Занятия недели" if course[-1].get("week") else "Новые занятия"
         week_plan = ('<nav id="week-plan" class="week-plan" aria-labelledby="week-title">'
-                     f'<div><h2 id="week-title">Занятия недели</h2><p>{e(week)}</p></div>'
+                     f'<div><h2 id="week-title">{heading}</h2><p>{e(week)}</p></div>'
                      + ''.join(week_links) + '</nav>')
 
     filters = ['<button type="button" data-module="" aria-pressed="true">Все</button>',
@@ -217,7 +228,7 @@ def catalog(course, sections_by_lesson, reading):
           <details class="module-picker"><summary>Раздел программы<span></span></summary>
             <div class="filters" role="group" aria-label="Раздел программы">{''.join(filters)}</div></details>
         </div>
-        <div class="results-line"><p id="found" role="status">{len(course)} занятий · чтение: {len(reading)}</p>
+        <div class="results-line"><p id="found" role="status">{lesson_count(len(course))} · чтение: {len(reading)}</p>
           <button type="button" id="reset-search" hidden>Сбросить фильтры</button></div>
 {''.join(sections)}
       </div>

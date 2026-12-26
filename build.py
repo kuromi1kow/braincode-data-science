@@ -436,7 +436,7 @@ def prepared_lesson(i, topic):
     shortcuts.append(link('#homework','Домашняя работа'))
     title = e(topic['title'])
     header = ('<header class="lesson-head"><div class="eyebrow">'+link('index.html','Программа')+
-              f' &nbsp;/&nbsp; Занятие {i+1:02} · {e(topic["week"])}</div><h1>{title}</h1>'+
+              f' &nbsp;/&nbsp; Занятие {i+1:02} · {e(topic.get("week", topic["module"]))}</div><h1>{title}</h1>'+
               '<p class="intro">'+e(topic['summary'])+'</p>'+
               '<div class="actions">'+(link('#'+explorer['anchor'],'Разобрать пример','btn primary') if explorer else link('#'+opening,'Начать лекцию','btn primary'))+
               link('#guided-practice','Решить задачу','lesson-text-link') + link(COLAB+topic['notebook'],'Блокнот в Colab','lesson-text-link')+'</div>'+
@@ -508,8 +508,9 @@ def prepared_lesson(i, topic):
         parts.append(section('extra-practice', 'Задачи для тренировки', exercises))
     parts.append(section('practice','Практика и файлы занятия',practice))
     hw = guide['homework']
-    tasks = ''.join('<li><strong>'+e(item['title'])+'</strong>'+p(item['text'])+p(item['rubric'])+'</li>' for item in hw['tasks'])
-    homework = p(hw['intro'])+'<p><strong>Максимум 10 баллов.</strong></p><ol class="exercise">'+tasks+'</ol>'+p(hw['submit'])
+    tasks = ''.join('<li><strong>'+e(item['title'])+'</strong>'+p(item['text'])+(p(item['rubric']) if item['rubric'] else '')+'</li>' for item in hw['tasks'])
+    starter = code(hw['starter']) if 'starter' in hw else ''
+    homework = p(hw['intro'])+starter+f'<p><strong>Максимум {hw.get("points",10)} баллов.</strong></p><ol class="exercise">'+tasks+'</ol>'+p(hw['submit'])
     if optional := hw.get('optional'):
         homework += '<h3>'+e(optional['title'])+'</h3>'+p(optional['text'])+p(optional['rubric'])
     homework += '<div class="actions">'+link(COLAB+topic['homework_notebook'],'Решать домашнюю работу в Colab','btn primary')+link('../notebooks/'+topic['homework_notebook'],'Скачать тетрадь для сдачи','btn',download=True)+'</div>'
