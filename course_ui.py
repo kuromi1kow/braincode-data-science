@@ -46,6 +46,9 @@ def page(title, body, *, active, depth="", description="Учебник Data Scie
         nav.append(f'<a href="{depth}{path}"{current}>{label}</a>')
 
     enhancements = []
+    if active == "home":
+        enhancements.append(f'<link rel="stylesheet" href="{asset_url("assets/dice.css")}">')
+        enhancements.append(f'<script defer src="{asset_url("assets/dice.js")}"></script>')
     if 'data-cafe-chart' in body:
         with (Path(__file__).parent / 'data/cafe_clean.csv').open(encoding='utf-8', newline='') as source:
             orders = json.dumps(list(csv.DictReader(source)), ensure_ascii=False).replace('<', r'\u003c')
@@ -144,11 +147,25 @@ def home(course, reading):
         </form>
         <p class="course-author">Автор курса · Assylkhan Geniyat</p>
       </div>
-      <figure class="course-example" data-cafe-chart="daily">
-        <figcaption><span>Пример из курса</span><strong>Как менялась выручка кафе?</strong></figcaption>
-        <img src="assets/lectures/cafe-daily.png" width="1120" height="640" fetchpriority="high"
-             alt="Выручка с 23 по 26 ноября: 1350, 1250, 2200 и 1500 тенге.">
-        <a href="lessons/12-data-visualization.html#line">Разобрать график в занятии 12 <span aria-hidden="true">→</span></a>
+      <figure class="course-example dice">
+        <figcaption><span>Эксперимент · Вероятность</span><strong>Почему 7 выпадает чаще 12?</strong></figcaption>
+        <noscript>У двух кубиков 36 равновероятных пар. Сумму 7 дают шесть пар, а сумму 12 — только одна.</noscript>
+        <div class="dice-body" hidden>
+          <div class="throw">
+            <div class="faces" aria-hidden="true"><div></div><b>+</b><div></div><b>=</b><strong></strong></div>
+            <span>Бросков <b>0</b></span>
+          </div>
+          <div class="roll-actions">
+            <button type="button" class="btn primary" data-roll="1">Бросить</button>
+            <button type="button" data-roll="100">+100</button>
+            <button type="button" data-roll="1000">+1 000</button>
+            <button type="button" data-roll="0">Сбросить</button>
+          </div>
+          <div class="dice-key"><span>Частота</span><span>Вероятность</span></div>
+          <div class="sums" role="group" aria-label="Выберите сумму двух кубиков"></div>
+          <div class="dice-result" role="status" aria-atomic="true"></div>
+        </div>
+        <a href="lessons/20-probability-bayes.html#slide-27">К разбору в занятии 20 <span aria-hidden="true">→</span></a>
       </figure>
     </section>
     <section class="latest" aria-labelledby="recent-title">

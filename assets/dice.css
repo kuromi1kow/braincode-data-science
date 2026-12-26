@@ -1,0 +1,30 @@
+.course-example.dice {background:var(--surface)}
+.dice-body {padding:1.2rem clamp(.8rem,2vw,1.5rem) 1rem}
+.throw,.faces,.roll-actions,.dice-key,.dice-key span {display:flex;align-items:center;gap:.6rem}
+.throw {justify-content:space-between;color:var(--muted);font-size:.9rem}
+.throw span b {display:block;color:var(--ink);font:550 1.3rem var(--heading);text-align:right}
+.faces div {display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;width:clamp(2.6rem,5vw,3.4rem);aspect-ratio:1;background:var(--action);color:var(--on-action);padding:.32rem;border-radius:23%;box-shadow:inset 0 -3px #0002}
+.faces div:nth-of-type(2) {background:var(--tint);color:var(--action);border:1px solid var(--note-edge)}
+.faces i {background:currentColor;width:65%;aspect-ratio:1;border-radius:50%}
+.faces strong {font:600 2rem var(--heading);color:var(--ink)}
+.roll-actions {margin:1rem 0;gap:.45rem;flex-wrap:wrap}
+.roll-actions button {padding:.55rem;flex:1;min-height:44px;white-space:nowrap}
+.roll-actions button:first-child {flex:1.65}
+.roll-actions button:last-child {border-color:transparent;color:var(--muted)}
+.dice-key {gap:1rem;font-size:.85rem;color:var(--muted)}
+.dice-key span::before {content:"";width:.85rem;height:.85rem;border-radius:3px;background:var(--action)}
+.dice-key span+span::before {height:3px;background:var(--focus)}
+.sums {display:grid;grid-template-columns:repeat(11,minmax(0,1fr));margin:.7rem 0;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%) top/100% calc(100% - 2rem) no-repeat}
+.sums button {display:grid;grid-template-rows:8rem 2rem;gap:0;justify-items:center;justify-content:stretch;padding:0;border:0;background:transparent;color:var(--muted);font-variant-numeric:tabular-nums}
+.sums button:hover {box-shadow:none;background:var(--panel)}
+.sums button[aria-pressed=true] span {color:var(--on-action);background:var(--action);border-radius:6px;width:100%;padding:.25rem 0}
+.sums i {position:relative;height:100%;width:76%;background:linear-gradient(to top,var(--tint) var(--chance),transparent var(--chance))}
+.sums i::after,.sums i::before {content:"";position:absolute;left:0;right:0;border-radius:4px 4px 0 0}
+.sums i::before {bottom:0;height:var(--observed);background:var(--action)}
+.sums i::after {bottom:var(--chance);height:3px;background:var(--focus)}
+.dice-result {background:var(--panel);border-radius:.6rem;padding:.7rem .85rem;font-size:.92rem;min-height:4.6rem}
+@media(max-width:460px){
+  .roll-actions {display:grid;grid-template-columns:1fr 1fr}
+  .faces {gap:.35rem}
+  .sums button {font-size:.82rem}
+}

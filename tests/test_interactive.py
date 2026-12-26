@@ -74,7 +74,6 @@ class InteractiveTest(unittest.TestCase):
         with (BASE / "data/cafe_clean.csv").open(encoding="utf-8", newline="") as source:
             orders = list(csv.DictReader(source))
         for page, kinds in [
-            ("index.html", ["daily"]),
             ("lessons/12-data-visualization.html", ["categories", "period-categories", "daily", "calendar-gap", "histogram", "bin-widths", "scatter", "overlapping-orders"]),
             ("lessons/eda-cafe.html", ["eda-cafe-daily"]),
             ("lessons/visualization-2.html", ["axis-baselines"]),

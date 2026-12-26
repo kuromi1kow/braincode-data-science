@@ -94,6 +94,13 @@ async function verify(browser) {
     console.log(slug, "passed");
   }
   await page.goto(new URL("index.html", base).href);
+  assert.equal(await page.locator(".sums button").count(), 11);
+  for (const n of [1000, 100, 1]) await page.locator('[data-roll="' + n + '"]').click();
+  await page.locator(".sums button").last().click();
+  assert.match(await page.innerText(".dice-result"), /Сумма 12 · 1 из 36 пар.*из 1\s101/);
+  await page.locator('[data-roll="0"]').click();
+  assert.equal(await page.innerText(".throw span b"), "0");
+  assert.match(await page.innerText(".dice-result"), /Сумма 7 · 6 из 36 пар/);
   for (const figure of await page.locator("[data-cafe-chart]").all()) await inspect(page, figure);
   const mobile = await browser.newContext({
     viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true, reducedMotion: "reduce"
