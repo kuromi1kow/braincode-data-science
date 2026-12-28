@@ -648,3 +648,15 @@ body:has(.figure-dialog[open]) { overflow: hidden; }
 .stat-chart i {display:block;height:1rem;border-radius:6px;background:var(--action)}
 .stat-chart > div + div i {background:var(--focus)}
 .stat-summary {margin-bottom:1rem;font-variant-numeric:tabular-nums}
+
+/* Data examples in the probability and inference chapters */
+.reading .lecture-bars {margin:1.25rem 0;padding:1rem;border:1px solid var(--line);border-radius:.7rem;background:var(--surface)}
+.reading .lecture-bars figcaption {font-weight:650;margin:0 0 1rem;color:var(--ink)}
+.reading .lecture-bars ul {margin:0;padding:0;list-style:none}
+.reading .lecture-bars li {display:grid;grid-template-columns:5em 1fr 3em;align-items:center;gap:.55rem;margin:.4rem 0;font-size:.95rem;font-variant-numeric:tabular-nums}
+.lecture-bars strong {text-align:right}
+.lecture-bars i {height:1rem;background:var(--action);border-radius:0 .22rem .22rem 0}
+.lecture-bars .highlight i {background:var(--focus)}
+.lecture-bars .highlight span {font-weight:bold}
+.reading td.key-value,.reading .worked-formula {background:var(--tint);color:var(--action);font-weight:600}
+.reading .worked-formula {padding:.9rem 1rem;border-left:4px solid var(--note-edge);margin-block:1rem;overflow-wrap:anywhere}

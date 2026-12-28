@@ -719,20 +719,20 @@
   },
   {
     "slug": "20-probability-bayes",
-    "title": "Вероятность и формула Байеса",
+    "title": "Probability and Bayes’ theorem",
     "module": "Статистика и вероятность",
-    "summary": "Посчитаем шансы на двух кубиках и разберёмся, как часто предупреждение алгоритма указывает на реальную нехватку товара.",
-    "keywords": "NumPy · Generator.integers",
+    "summary": "Разберём 10 000 бросков кубиков и применим Bayes’ theorem, чтобы понять, какой доле предупреждений о дефиците можно доверять.",
+    "keywords": "NumPy · Generator.integers вероятность формула байеса условная вероятность dice.csv",
     "reader": "lectures/20-probability-bayes",
     "notebook": "20-probability-bayes.ipynb",
     "homework_notebook": "20-probability-bayes-homework.ipynb"
   },
   {
     "slug": "21-hypothesis-testing",
-    "title": "Проверка гипотез",
+    "title": "Hypothesis testing",
     "module": "Статистика и вероятность",
-    "summary": "Сравним две группы в A/B-тесте. Рассчитаем p-значение и доверительный интервал, чтобы оценить, достаточно ли велика прибавка.",
-    "keywords": "SciPy · ttest_ind ASA · интерпретация p-значений",
+    "summary": "Сравним баллы двух групп в A/B-тесте. Рассчитаем p-value и confidence interval, чтобы оценить, достаточно ли велика прибавка.",
+    "keywords": "SciPy · ttest_ind ASA · интерпретация p-значений проверка гипотез стандартное отклонение стандартная ошибка дисперсия доверительный интервал scores.csv",
     "reader": "lectures/21-hypothesis-testing",
     "notebook": "21-hypothesis-testing.ipynb",
     "homework_notebook": "21-hypothesis-testing-homework.ipynb"

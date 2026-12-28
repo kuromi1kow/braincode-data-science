@@ -27,12 +27,14 @@ def p(text):
     return '<p>'+prose(text)+'</p>'
 def listing(items,kind="ul"):
     return f'<{kind} class="exercise">'+''.join('<li>'+prose(x)+'</li>' for x in items)+f'</{kind}>'
-def code(source, *, prediction=False, dataset=None, series=None):
+def code(source, *, prediction=False, dataset=None, series=None, csv_path=None):
     options = ' data-run-python'
     if prediction:
         options += ' data-prediction'
     if dataset:
         options += f' data-file="../data/{e(dataset)}"'
+    if csv_path:
+        options += f' data-file="{e(csv_path)}"'
     if series:
         options += f' data-series="{e(series)}"'
     return f'<div class="codebox"{options}><div class="codebar"><span>Python</span><button type="button" aria-label="Скопировать пример кода" hidden>Скопировать</button></div><pre><code>'+e(source.rstrip())+'</code></pre></div>'
@@ -293,7 +295,19 @@ def lesson(i,t):
     return page(t['title'],body+reading_rec(t['slug'])+lesson_pager(i)+'</article></div>',active='lesson',depth='../',description=t['summary'])
 
 
-def lecture_slide(slide, examples, dataset, level='h3'):
+def lecture_bars(chart):
+    maximum = chart.get('scale', max(chart['vals']))
+    rows = []
+    for i, (label, value) in enumerate(zip(chart['cats'], chart['vals'], strict=True)):
+        selected = ' class="highlight"' if i == chart['hi'] else ''
+        rows.append(f'<li{selected}><span>{e(label)}</span>'
+                    f'<i aria-hidden="true" style="width:{100*value/maximum:.3f}%"></i>'
+                    f'<strong>{e(value)}</strong></li>')
+    return ('<figure class="lecture-bars"><figcaption>'+e(chart['title'])+
+            '</figcaption><ul>'+''.join(rows)+'</ul></figure>')
+
+
+def lecture_slide(slide, examples, dataset, level='h3', handouts=''):
     number = slide['number']
     parts = [f'<{level} id="slide-{number}">{e(slide["title"])}</{level}>', p(slide['lead'])]
     if 'steps' in slide:
@@ -301,10 +315,20 @@ def lecture_slide(slide, examples, dataset, level='h3'):
     if 'table' in slide:
         table = slide['table']
         headers = ''.join('<th scope="col">'+e(value)+'</th>' for value in table['headers'])
-        rows = ''.join('<tr>'+''.join('<td>'+e(value)+'</td>' for value in row)+'</tr>' for row in table['rows'])
+        def table_cell(value, index):
+            selected = index in table.get('highlight', ()) or value == table.get('highlight_value')
+            return ('<td class="key-value">' if selected else '<td>') + e(value) + '</td>'
+        rows = ''.join('<tr>'+''.join(table_cell(v,i) for v in row)+'</tr>'
+                       for i,row in enumerate(table['rows'],1))
         parts.append('<div class="scroll-table"><table><caption>'+e(table['caption'])+'</caption><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div>')
+    if 'chart' in slide:
+        parts.append(lecture_bars(slide['chart']))
+    if 'extra' in slide:
+        parts.append('<p class="worked-formula">'+prose(slide['extra'])+'</p>')
     if 'cell' in slide:
-        parts.append(code(examples[slide['cell']], series='lecture', dataset=dataset))
+        csv_path = handouts + slide['csv'] if 'csv' in slide else None
+        series = None if slide.get('independent') else 'lecture'
+        parts.append(code(examples[slide['cell']], series=series, dataset=dataset, csv_path=csv_path))
         if 'output' in slide:
             parts.append(reveal('Сверить вывод ячейки '+slide['cell'], '<pre class="out">'+e(slide['output'])+'</pre>'))
     if 'figure' in slide:
@@ -373,6 +397,10 @@ def search_targets(i, topic):
                 cell = slide.get('cell', '')
                 label = f"{cell} · {slide['title']}" if cell else slide['title']
                 terms = f"слайд {slide['number']} {slide['lead']} {identifiers(examples.get(cell, ''))}"
+                if guide.get('example_csv'):
+                    terms += ' ' + ' '.join(k for k, _ in slide.get('steps', []))
+                    terms += ' ' + slide.get('csv', '') + ' ' + slide.get('extra', '')
+                    terms += ' ' + ' '.join(' '.join(row) for row in slide.get('table', {}).get('rows', []))
                 yield f"slide-{slide['number']}", label, terms
         if lab := guide.get('explorer'):
             yield lab['anchor'], lab['title'], 'интерактивная практика кафе'
@@ -447,6 +475,8 @@ def prepared_lesson(i, topic):
     first = chapters[0]['anchor']
     opening = 'transition' if bridge else first
     shortcuts = [link('#'+opening, 'Начать лекцию')] if explorer else []
+    if guide.get('example_csv'):
+        shortcuts.append(link('#dataset', 'Практика с '+guide['example_csv']))
     if lab:
         shortcuts.append(link('#experiment','Провести эксперимент'))
     shortcuts.extend([slides_link, link('#book-text',reading_label)])
@@ -478,6 +508,10 @@ def prepared_lesson(i, topic):
         for item in explanations:
             content.append(f'<h3 id="{e(item["id"])}">{e(item["title"])}</h3>')
             content.extend(p(text) for text in item['paragraphs'])
+        if anchor == 'dataset' and guide.get('example_csv'):
+            filename = guide['example_csv']
+            content.append(p('Для запуска примеров на этой странице CSV загрузится автоматически. Для работы на компьютере скачайте его в папку с блокнотом.'))
+            content.append('<p>'+link(handouts+filename,'Скачать '+filename,'btn',download=True)+'</p>')
         if anchor == first and dataset:
             content.append('<p>'+link('../data/'+dataset,'Скачать '+dataset,download=True)+'</p>')
         level = 'h4' if chapter_groups else 'h3'
@@ -485,7 +519,7 @@ def prepared_lesson(i, topic):
             number = slide['number']
             if number in chapter_groups:
                 content.append(f'<h3 id="part-{number}">{e(chapter_groups[number])}</h3>')
-            content.append(lecture_slide(slide, examples, dataset, level))
+            content.append(lecture_slide(slide, examples, dataset, level, handouts))
         content.extend(worked_example(step, dataset=dataset) for step in chapter_examples)
         content.append('<div class="checkpoint"><strong>Проверьте себя</strong>'+p(chapter['question'])+reveal('Сверить ответ',p(chapter['answer']))+'</div>')
         parts.append(section(anchor, chapter['title'], ''.join(content)))
