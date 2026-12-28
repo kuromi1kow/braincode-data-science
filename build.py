@@ -516,6 +516,8 @@ def prepared_lesson(i, topic):
         link(handouts+'slides.pptx','Скачать презентацию PowerPoint',download=True),
         link(handouts+'notes.md','Скачать конспект занятия',download=True),
     ]
+    if example_csv := guide.get('example_csv'):
+        downloads.append(link(handouts+example_csv, 'Скачать данные из презентации ('+example_csv+')', download=True))
     if folder := folders.get(str(i+1)):
         downloads.append(link(folder,'Студенческие материалы на Google Диске'))
     practice += '<ul class="reading-list">'+''.join('<li>'+item+'</li>' for item in downloads)+'</ul>'
